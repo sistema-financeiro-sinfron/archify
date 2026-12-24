@@ -32,7 +32,7 @@ partes:
       - arvore: |
           lancamentos/
             Lancamentos.java A porta de entrada, a única que os outros módulos chamam
-            LancamentoPago.java O aviso de que algo foi pago
+            LancamentoPago.java O evento que conta que algo foi pago
             dominio/ A regra, como Lancamento, Parcela e Repeticao
             aplicacao/ Os casos de uso, como RegistrarDespesa e MarcarComoPago
             adaptadores/
@@ -192,7 +192,7 @@ partes:
           - [Escrever os exemplos, "Dado, Quando, Então."]
           - [Escrever o teste da regra, "Ele falha."]
           - [Programar a regra, "Na pasta `dominio`, até o teste passar."]
-          - [Criar o caso de uso, "Na pasta `aplicacao`. Ele junta a regra, o saldo e o aviso."]
+          - [Criar o caso de uso, "Na pasta `aplicacao`. Ele junta a regra, o saldo e o evento."]
           - [Ligar ao mundo de fora, "A tabela nova com Flyway, a API, o Request, o Response e os Mappers."]
           - [Testar com um MySQL de verdade, "O Testcontainers liga um banco só para o teste."]
           - [Abrir o pull request, "Os testes rodam no GitHub, a mudança é revisada e só então entra na `main`."]
