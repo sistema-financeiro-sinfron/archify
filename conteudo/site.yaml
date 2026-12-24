@@ -24,9 +24,8 @@ areas:
     grupo: Visões
     icone: dados
     nome: Banco de dados
-    situacao: depois
+    situacao: pronto
     texto: As tabelas e as ligações entre elas.
-    mostra: [As tabelas e os campos, As ligações entre as tabelas, A separação dos dados por família]
   - id: fluxos
     grupo: Visões
     icone: fluxo

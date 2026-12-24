@@ -22,6 +22,7 @@ Cada mudança na `main` monta o site e coloca a versão nova no ar.
 | Mudar um texto, uma peça ou uma ligação | Editar o arquivo em `conteudo/` |
 | Criar um diagrama | Criar `conteudo/diagramas/nome.yaml` e marcar a área como `pronto` em `conteudo/site.yaml` |
 | Mudar ou criar um módulo do servidor | Editar `conteudo/modulos.yaml` e colocar o módulo em um dos diagramas `modulos*.yaml` |
+| Mudar uma tabela do banco | Editar `conteudo/banco.yaml` |
 | Mudar o jeito de programar | Editar `conteudo/paginas/codigo.yaml` |
 | Mudar como uma meta é cumprida | Editar `conteudo/paginas/qualidade.yaml` |
 | Trocar uma tecnologia | Editar `conteudo/tecnologias.yaml` |
@@ -37,7 +38,10 @@ A montagem para e mostra o erro quando:
 - um requisito funcional não está em nenhum módulo;
 - um requisito não funcional não está nas metas de qualidade;
 - um módulo não aparece em nenhum desenho;
-- dois módulos dependem um do outro em círculo.
+- dois módulos dependem um do outro em círculo;
+- um requisito funcional não tem tabela no banco e não está em `sem_tabela`;
+- uma tabela liga direto na tabela de outro módulo;
+- as setas do mapa geral do banco não batem com os códigos guardados.
 
 ## Tipos de peça
 

@@ -2,6 +2,7 @@
 import { readFileSync as ler, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import ELK from 'elkjs';
+import { montaBanco } from './banco.mjs';
 
 const yaml = c => parse(ler(`conteudo/${c}`, 'utf8'));
 const elk = new ELK();
@@ -48,6 +49,7 @@ function conferirModulos(modulos, diagramas, req) {
   if (fora.length) throw new Error(`módulos que não estão em nenhum diagrama: ${fora.join(', ')}`);
   const anda = (m, trilha) => { if (trilha.includes(m)) throw new Error(`dependência em círculo: ${[...trilha, m].join(' > ')}`); for (const n of usa[m] || []) anda(n, [...trilha, m]); };
   Object.keys(modulos).forEach(m => anda(m, []));
+  return usa;
 }
 
 function conferir(id, d, req) {
@@ -94,14 +96,16 @@ async function automatico(d, direcao) {
 
 /* Modo grade: usado quando todas as peças têm "lugar".
    "largo" e "alto" fazem a peça ocupar mais de uma coluna ou linha. */
-function grade(id, d) {
+function grade(id, d, op = { L, vao: 60, altura }) {
+  const { L } = op;
   const erro = m => { throw new Error(`conteudo/diagramas/${id}.yaml: ${m}`); };
-  const P = Object.fromEntries(d.pecas.map(p => { const c = p.lugar[0] - 1, r = p.lugar[1] - 1; return [p.id, { ...p, c, r, c2: c + (p.largo || 1) - 1, r2: r + (p.alto || 1) - 1, h: altura(p) }]; }));
+  const P = Object.fromEntries(d.pecas.map(p => { const c = p.lugar[0] - 1, r = p.lugar[1] - 1, n = p.largo || 1; return [p.id, { ...p, c, r, c2: c + n - 1, r2: r + (p.alto || 1) - 1, h: op.altura(p, n * L + (n - 1) * op.vao) }]; }));
   const todas = Object.values(P), C = Math.max(...todas.map(p => p.c2)) + 1, R = Math.max(...todas.map(p => p.r2)) + 1;
   const junto = (a1, a2, b1, b2) => Math.max(a1, b1) <= Math.min(a2, b2);
   const pares = {}, curvas = {};
   d.ligacoes.forEach((l, i) => {
     const a = P[l.de], b = P[l.para];
+    if (a === b) { curvas[i] = 'nela'; return; }
     const lado = junto(a.r, a.r2, b.r, b.r2) && (a.c2 + 1 === b.c || b.c2 + 1 === a.c), cima = junto(a.c, a.c2, b.c, b.c2) && (a.r2 + 1 === b.r || b.r2 + 1 === a.r);
     if (lado || cima) { const g = pares[[l.de, l.para].sort()] ||= { lado, ids: [] }; g.ids.push(i); return; }
     /* Fora do lado a lado, a seta faz uma curva. O caminho precisa estar livre. */
@@ -110,7 +114,7 @@ function grade(id, d) {
     if (!curva) erro(`não há caminho livre entre ${l.de} e ${l.para}. Mude o "lugar" das peças ou tire o "lugar" de todas`);
     curvas[i] = curva;
   });
-  const vaoX = Array(C).fill(60), vaoY = Array(R).fill(40);
+  const vaoX = Array(C).fill(op.vao), vaoY = Array(R).fill(40);
   for (const { lado, ids } of Object.values(pares)) for (const i of ids) {
     const l = d.ligacoes[i], a = P[l.de], b = P[l.para], [w, h] = pilula(l), borda = !!a.dentro !== !!b.dentro ? 30 : 0;
     if (lado) { const k = Math.min(a.c2, b.c2); vaoX[k] = Math.max(vaoX[k], w + 50 + borda); }
@@ -141,6 +145,10 @@ function grade(id, d) {
   for (const [i, curva] of Object.entries(curvas)) {
     const l = d.ligacoes[i], a = pos[l.de], b = pos[l.para], [w, h] = pilula(l), cx = m => m[0] + Math.round(m[2] / 2), cy = m => Math.round(m[1] + m[3] / 2);
     const vaiX = cx(b) > cx(a), vaiY = cy(b) > cy(a);
+    if (curva === 'nela') {
+      const x = a[0] + a[2] + 30 + w / 2, y1 = cy(a) - 48, y2 = cy(a) + 48; if (P[l.de].c2 === C - 1) sobra = Math.max(sobra, w + 34);
+      lin[i] = [[a[0] + a[2], y1], [x, y1], [x, y2], [a[0] + a[2], y2]]; nomes[i] = [x - w / 2, cy(a) - h / 2, w, h]; continue;
+    }
     if (curva === 'volta') {
       const x = X[C - 1] + L + 26 + w / 2; sobra = Math.max(sobra, w + 26);
       lin[i] = [[a[0] + a[2], cy(a)], [x, cy(a)], [x, cy(b)], [b[0] + b[2], cy(b)]]; nomes[i] = [x - w / 2, Math.round((cy(a) + cy(b) - h) / 2), w, h]; continue;
@@ -158,7 +166,7 @@ function grade(id, d) {
   const caixas = Object.values(pos), topo = Math.min(...caixas.map(m => m[1])) - 4;
   for (const m of [...caixas, ...nomes]) m[1] -= topo;
   for (const s of lin) for (const p of s) p[1] -= topo;
-  return { l: Math.max(...caixas.map(m => m[0] + m[2])) + 4, a: Math.max(...caixas.map(m => m[1] + m[3])) + 4, pos, linhas: lin, nomes };
+  return { l: Math.max(...caixas.map(m => m[0] + m[2])) + 4 + (membros.length ? 0 : sobra), a: Math.max(...caixas.map(m => m[1] + m[3])) + 4, pos, linhas: lin, nomes };
 }
 
 const site = yaml('site.yaml'), requisitos = yaml('requisitos.yaml'), tecnologias = yaml('tecnologias.yaml'), modulos = yaml('modulos.yaml');
@@ -173,11 +181,13 @@ for (const f of readdirSync('conteudo/diagramas').sort()) {
   d.emPe = await automatico(d, 'DOWN');
   diagramas[id] = d;
 }
-for (const [k, d] of Object.entries(diagramas).sort((a, b) => (a[1].ordem || 0) - (b[1].ordem || 0))) { delete diagramas[k]; diagramas[k] = d; }
-conferirModulos(modulos, diagramas, requisitos);
+const usa = conferirModulos(modulos, diagramas, requisitos);
 const paginas = Object.fromEntries(readdirSync('conteudo/paginas').map(f => [f.replace('.yaml', ''), yaml('paginas/' + f)]));
 for (const [n, p] of Object.entries(paginas)) for (const q of p.partes) for (const { tabela } of q.blocos) for (const l of tabela?.linhas || []) if (l.length !== tabela.colunas.length) throw new Error(`conteudo/paginas/${n}.yaml: a linha "${l[0]}" tem ${l.length} colunas, e a tabela tem ${tabela.colunas.length}. Textos com vírgula precisam de aspas`);
 const semMeta = Object.keys(requisitos).filter(r => r.startsWith('RNF-') && !JSON.stringify(paginas.qualidade).includes(r));
+const banco = montaBanco(yaml('banco.yaml'), { modulos, requisitos, usa, grade, linhas });
+Object.assign(diagramas, banco.diagramas); paginas['banco-lista'] = banco.lista;
+for (const [k, d] of Object.entries(diagramas).sort((a, b) => (a[1].ordem || 0) - (b[1].ordem || 0))) { delete diagramas[k]; diagramas[k] = d; }
 if (semMeta.length) throw new Error(`conteudo/paginas/qualidade.yaml: requisitos sem resposta: ${semMeta.join(', ')}`);
 const fonte = ler('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2').toString('base64');
 const simbolo = 'data:image/svg+xml;base64,' + ler('src/simbolo.svg').toString('base64');
@@ -189,4 +199,4 @@ const html = ler('src/pagina.html', 'utf8')
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 for (const [k, d] of Object.entries(diagramas)) console.log(k, 'deitado', d.deitado.l, 'x', d.deitado.a, '| em pé', d.emPe.l, 'x', d.emPe.a);
-console.log('dist/index.html pronto,', Math.round(html.length / 1024), 'KB');
+console.log(banco.total, 'tabelas no banco'); console.log('dist/index.html pronto,', Math.round(html.length / 1024), 'KB');

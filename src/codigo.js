@@ -12,7 +12,15 @@ const iconeDe = p => p.icone || (p.tipo === 'pessoa' ? 'pessoa' : p.tipo);
 const pessoaSvg = (l, a, r = 27) => `<path class="corpo" d="M1 ${a - 19}V78C1 54 18 38 42 38H${l - 42}C${l - 18} 38 ${l - 1} 54 ${l - 1} 78V${a - 19}A18 18 0 0 1 ${l - 19} ${a - 1}H19A18 18 0 0 1 1 ${a - 19}Z" fill="#fff" stroke="#475569" stroke-opacity=".45"/><circle cx="${l / 2}" cy="${r + 3}" r="${r}" fill="#475569" stroke="#f5f5f7" stroke-width="5"/>`;
 const cilindroSvg = (l, a, ry = 17) => `<path class="corpo" d="M1 ${ry + 1}V${a - ry - 1}A${l / 2 - 1} ${ry} 0 0 0 ${l - 1} ${a - ry - 1}V${ry + 1}" fill="#fff" stroke="#a85a06" stroke-opacity=".5"/><ellipse class="corpo" cx="${l / 2}" cy="${ry + 1}" rx="${l / 2 - 1}" ry="${ry}" fill="#fcefdc" stroke="#a85a06" stroke-opacity=".5"/>`;
 const forma = (p, l, a) => p.tipo === 'pessoa' ? `<svg class="forma" viewBox="0 0 ${l} ${a}" aria-hidden="true">${pessoaSvg(l, a)}</svg>` : p.tipo === 'dados' ? `<svg class="forma" viewBox="0 0 ${l} ${a}" aria-hidden="true">${cilindroSvg(l, a)}</svg>` : '';
+const fichas = (l, c) => l.map(t => `<code class="ficha${c || ''}">${icone(c ? 'solto' : 'ligacao')}${seg(t)}</code>`).join('');
+const selo = r => `<small class="selo${r.startsWith('RNF') ? ' rnf' : ''}">${r}</small>`;
 function pecaHtml(p, [x, y, l, a], marcada) {
+  const abre = c => `<button type="button" class="peca ${c}" data-p="${p.id}" aria-pressed="${marcada}" style="--cor:${p.cor};left:${x}px;top:${y}px;width:${l}px;height:${a}px">`;
+  if (p.tipo === 'tabela') return `${abre('tabela')}<span class="faixa">${icone('tabela')}<b>${seg(p.nome)}</b></span><span class="corpo"><span class="faz">${seg(p.texto)}</span><span class="fila">${p.requisitos.map(selo).join('')}</span>${p.guarda.length + p.solto.length ? `<span class="guarda"><small>Guarda o código de</small><span class="fila">${fichas(p.guarda)}${fichas(p.solto, ' solta')}</span></span>` : ''}</span></button>`;
+  if (p.tipo === 'grupo-mer') {
+    const cab = `<span class="cab"><span class="bloco-ic">${icone(p.icone)}</span><b>${seg(p.nome)}</b></span>`, fila = l === 560, nota = p.nota || p.alto && !fila ? `<span class="nota">${seg(p.nota || p.texto)}</span>` : '';
+    return `${abre(p.barra && l > 1400 ? 'grupo-mer barra' : 'grupo-mer')}${cab}<span class="fila">${p.tabelas.map(t => `<code>${t}</code>`).join('')}</span>${nota}${fila && p.usa.length ? `<span class="usa">Guarda códigos de <b>${seg(p.usa.join(', '))}</b></span>` : ''}</button>`;
+  }
   const cab = p.tipo === 'pessoa' || p.tipo === 'dados' ? `<b>${seg(p.nome)}</b>` : `<span class="cab"><span class="bloco-ic">${icone(iconeDe(p))}</span><b>${seg(p.nome)}</b></span>`;
   return `<button type="button" class="peca ${p.tipo}${p.principal ? ' principal' : ''}" data-p="${p.id}" aria-pressed="${marcada}" style="left:${x}px;top:${y}px;width:${l}px;height:${a}px">${forma(p, l, a)}${cab}<i>${seg(p.etiqueta)}</i><span class="faz">${seg(p.texto)}</span>${p.abre ? `<span class="descer" title="Abrir por dentro">${icone('entrar')}</span>` : ''}</button>`;
 }
@@ -29,6 +37,16 @@ const LEGENDA = [
   ['<path d="M1 13h27" stroke="#7b8799" stroke-width="2" stroke-dasharray="4 4"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>', 'Tempo real (SSE) ou futuro', 2],
   ['<path d="M1 13h27" stroke="#7b8799" stroke-width="2" stroke-dasharray="4 4"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>', 'Evento ou tempo real', 3],
 ];
+const pe = 'M1 13h32M33 7L23 13l10 6', risco = 'M6 8v10';
+const LEGENDA_MER = {
+  geral: [[`<path d="M1 13h27" stroke="#7b8799" stroke-width="2" stroke-dasharray="4 4"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>`, 'Guarda só o código da outra tabela']],
+  aba: [
+    [`<path d="${pe}${risco}" stroke="#7b8799" stroke-width="2"/>`, 'Uma para várias'],
+    [`<path d="M1 13h32M6 8v10M28 8v10" stroke="#7b8799" stroke-width="2"/>`, 'Uma para uma'],
+    ['<rect x="1" y="3" width="32" height="20" rx="7" fill="#eef0f4"/><path d="M9 13h16" stroke="#515157" stroke-width="2"/>', 'Código de uma tabela de outro grupo'],
+    ['<rect x="1.500" y="3.500" width="31" height="19" rx="7" fill="#fff" stroke="#8b93a3" stroke-dasharray="4 3"/><path d="M9 13h16" stroke="#8b93a3" stroke-width="2"/>', 'Código que serve para mais de um lugar'],
+  ],
+};
 
 /* Caminho com cantos arredondados */
 function caminho(p, raio = 16) {
@@ -97,12 +115,18 @@ function inicio() {
 }
 
 /* ---------- Diagramas ---------- */
+function abas(id, area) {
+  const irmaos = [...Object.entries(D.diagramas), ...Object.entries(D.paginas)].filter(([, o]) => o.area === area && o.aba);
+  return irmaos.length > 1 ? `<div class="abas" role="group" aria-label="Partes desta visão">${irmaos.map(([k, o]) => `<a href="#${k}"${k === id ? ' aria-current="true"' : ''}>${seg(o.aba)}</a>`).join('')}</div>` : '';
+}
+const tabela = n => { for (const [a, d] of Object.entries(D.diagramas)) { const p = d.mer && !d.geral && d.pecas.find(q => q.id === n); if (p) return [a, p]; } };
 function diagrama(id) {
-  const d = D.diagramas[id], irmaos = Object.entries(D.diagramas).filter(([, o]) => o.area === d.area), peca = k => d.pecas.find(p => p.id === k);
+  const d = D.diagramas[id], peca = k => d.pecas.find(p => p.id === k);
   tela.innerHTML = `<div class="mesa grade-pontos"><div class="quadro"><div class="palco"></div></div>
-    <div class="titulo"><p>C4 Model, nível ${d.nivel}</p><div class="linha-titulo"><h1>${seg(d.titulo)}</h1>${irmaos.length > 1 ? `<div class="abas" role="group" aria-label="Partes deste nível">${irmaos.map(([k, o]) => `<a href="#${k}"${k === id ? ' aria-current="true"' : ''}>${seg(o.aba)}</a>`).join('')}</div>` : ''}</div><p>${seg(d.resumo)}</p></div>
-    <details class="legenda vidro"${innerWidth > 1100 && innerHeight > 860 ? ' open' : ''}><ul>${LEGENDA.filter(([, , n]) => !n || (n === 3) === (d.nivel === 3)).filter(([, t]) => d.nivel < 3 || !/^(Pessoa|Sistema|Banco)/.test(t)).map(([s, t]) => `<li><svg viewBox="0 0 34 26" fill="none" aria-hidden="true">${s}</svg>${t}</li>`).join('')}</ul><summary>Legenda do C4</summary></details>
+    <div class="titulo"><p>${d.mer ? 'Modelo Entidade-Relacionamento (MER)' : `C4 Model, nível ${d.nivel}`}</p><div class="linha-titulo"><h1>${seg(d.titulo)}</h1>${abas(id, d.area)}</div><p>${seg(d.resumo)}</p></div>
+    <details class="legenda vidro"${innerWidth > 1100 && innerHeight > 860 ? ' open' : ''}${d.geral ? ' data-geral' : ''}><ul>${(d.mer ? LEGENDA_MER[d.geral ? 'geral' : 'aba'] : LEGENDA.filter(([, , n]) => !n || (n === 3) === (d.nivel === 3)).filter(([, t]) => d.nivel < 3 || !/^(Pessoa|Sistema|Banco)/.test(t))).map(([s, t]) => `<li><svg viewBox="0 0 34 26" fill="none" aria-hidden="true">${s}</svg>${t}</li>`).join('')}</ul><summary>Legenda${d.mer ? '' : ' do C4'}</summary></details>
     <div class="controles vidro"><button type="button" id="menos" aria-label="Diminuir">${icone('menos')}</button><output id="zoom"></output><button type="button" id="mais" aria-label="Aumentar">${icone('mais')}</button><button type="button" id="ajustar" aria-label="Mostrar tudo" title="Mostrar tudo">${icone('ajustar')}</button><button type="button" id="cheia" aria-label="Tela cheia" title="Tela cheia">${icone('cheia')}</button></div></div>`;
+  $('.abas [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const mesa = $('.mesa'), quadro = $('.quadro'), palco = $('.palco');
   let v, z = 1, x = 0, y = 0, fixa = null, mexeu = false;
   const aplica = suave => {
@@ -119,10 +143,12 @@ function diagrama(id) {
     v = !estreita && cabe(d.deitado, r) >= cabe(d.emPe, r) * .8 ? d.deitado : estreita ? d.emPe : cabe(d.emPe, r) > cabe(d.deitado, r) ? d.emPe : d.deitado;
     const g = v.pos._grupo, cx = ([a, b, l, h]) => `left:${a}px;top:${b}px;width:${l}px;height:${h}px`;
     palco.style.width = v.l + 'px'; palco.style.height = v.a + 'px';
-    palco.innerHTML = (g ? `<div class="grupo" style="${cx(g)}">${seg(d.grupo)}<small>[${seg(d.grupoTipo || 'Sistema de software')}]</small></div>` : '') +
-      `<svg class="fios" width="${v.l}" height="${v.a}" aria-hidden="true"><defs>${[['seta', 'var(--seta)'], ['seta-viva', 'var(--sistema)']].map(([n, c]) => `<marker id="${n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .8L10 5L0 9.200z" style="fill:${c}"/></marker>`).join('')}</defs>
-      ${d.ligacoes.map((l, n) => `<g data-l="${n}" class="${l.tipo || ''}"><path d="${caminho(v.linhas[n])}" marker-end="url(#seta)"/></g>`).join('')}</svg>` +
-      d.ligacoes.map((l, n) => `<div class="pilula" data-l="${n}" style="${cx(v.nomes[n])}">${seg(l.texto)}${l.detalhe ? `<small>[${seg(l.detalhe)}]</small>` : ''}</div>`).join('') +
+    const ponta = (n, c) => `<marker id="${n}" viewBox="0 0 18 18" refX="17" refY="9" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="${/muitos/.test(n) ? 'M17 2L4 9l13 7' : 'M9 3v12'}" style="fill:none;stroke:${c};stroke-width:1.800"/></marker>`, er = d.mer && !d.geral;
+    const pontas = (l, viva) => er ? `marker-start="url(#um${viva})" marker-end="url(#${l.fim || 'muitos'}${viva})"` : `marker-end="url(#seta${viva})"`;
+    palco.innerHTML = (v.grupos || []).map(q => `<div class="zona" style="--cor:${q.cor};${cx([q.x, q.y, q.l, q.a])}"><span class="bloco-ic">${icone(q.icone)}</span><b>${seg(q.nome)}</b><small>${q.n} ${q.n > 1 ? 'tabelas' : 'tabela'}</small></div>`).join('') + (g ? `<div class="grupo" style="${cx(g)}">${seg(d.grupo)}<small>[${seg(d.grupoTipo || 'Sistema de software')}]</small></div>` : '') +
+      `<svg class="fios" width="${v.l}" height="${v.a}" aria-hidden="true"><defs>${[['seta', 'var(--seta)'], ['seta-viva', 'var(--sistema)']].map(([n, c]) => `<marker id="${n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .8L10 5L0 9.200z" style="fill:${c}"/></marker>`).join('')}${er ? ponta('um', 'var(--seta)') + ponta('um-viva', 'var(--sistema)') + ponta('muitos', 'var(--seta)') + ponta('muitos-viva', 'var(--sistema)') : ''}</defs>
+      ${(v.lista ? [] : d.ligacoes).map((l, n) => `<g data-l="${n}" class="${l.tipo || ''}"><path d="${caminho(v.linhas[n])}" ${pontas(l, '')}/></g>`).join('')}</svg>` +
+      (v.lista ? [] : d.ligacoes).map((l, n) => `<div class="pilula" data-l="${n}" style="${cx(v.nomes[n])}">${seg(l.texto)}${l.detalhe ? `<small>[${seg(l.detalhe)}]</small>` : ''}</div>`).join('') +
       d.pecas.map(p => pecaHtml(p, v.pos[p.id], fixa === p.id)).join('');
     palco.querySelectorAll('.peca').forEach(b => {
       b.onmouseenter = b.onfocus = () => foca(b.dataset.p); b.onmouseleave = b.onblur = () => foca(fixa);
@@ -142,8 +168,9 @@ function diagrama(id) {
     d.ligacoes.forEach(l => { if (l.de === k || l.para === k) { viz.add(l.de); viz.add(l.para); } });
     palco.querySelectorAll('[data-l]').forEach(e => {
       const l = d.ligacoes[e.dataset.l], sim = l.de === k || l.para === k;
-      e.classList.toggle('fora', !!k && !sim); e.classList.toggle('viva', !!k && sim); e.classList.toggle('saida', !!k && sim);
-      e.querySelector('path')?.setAttribute('marker-end', `url(#seta${k && sim ? '-viva' : ''})`);
+      e.classList.toggle('fora', !!k && !sim); e.classList.toggle('viva', !!k && sim); e.classList.toggle('saida', !!k && sim && !(d.mer && !d.geral));
+      const fio = e.querySelector('path'), viva = k && sim ? '-viva' : ''; if (!fio) return;
+      if (d.mer && !d.geral) { fio.setAttribute('marker-start', `url(#um${viva})`); fio.setAttribute('marker-end', `url(#${l.fim || 'muitos'}${viva})`); } else fio.setAttribute('marker-end', `url(#seta${viva})`);
     });
     palco.querySelectorAll('[data-p]').forEach(e => e.classList.toggle('fora', !!k && !viz.has(e.dataset.p)));
   }
@@ -161,14 +188,16 @@ function diagrama(id) {
     palco.querySelectorAll('.peca').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === k)); foca(k);
     if (!k) { if (tinha) ajusta(true); return; }
     const p = peca(k), lig = (t, ls, lado) => ls.length ? `<h3>${t}</h3><ul class="conversa">${ls.map(l => { const o = peca(l[lado]); return `<li><button type="button" data-ir="${o.id}">${icone(iconeDe(o))}<span><b>${seg(o.nome)}</b><small>${seg(l.texto)}${l.detalhe ? ` [${seg(l.detalhe)}]` : ''}</small></span>${icone('seta')}</button></li>`; }).join('')}</ul>` : '';
+    const outras = (t, ts) => ts?.length ? `<h3>${t}</h3><ul class="conversa">${ts.map(n => { const [a, q] = tabela(n); return `<li><a href="#${a}" data-tab="${n}" data-a="${a}" style="--cor:${q.cor}">${icone('tabela')}<span><b>${n}</b><small>${seg(q.etiqueta)}</small></span>${icone('seta')}</a></li>`; }).join('')}</ul>` : '';
     mesa.insertAdjacentHTML('beforeend', `<section class="painel vidro" aria-label="Detalhes de ${seg(p.nome)}"><button type="button" class="fechar" aria-label="Fechar">${icone('fechar')}</button><div>
-      <h2>${seg(p.nome)}</h2><p class="tipo" style="color:var(--${p.principal ? 'principal' : { pessoa: 'pessoa', dados: 'dados', externo: 'externo' }[p.tipo] || 'sistema'})">${seg(p.etiqueta)}</p>
-      <p class="resumo">${seg(p.texto)}</p>${p.abre ? `<a class="botao" href="#${p.abre}">Abrir por dentro${icone('seta')}</a>` : ''}
+      <h2>${seg(p.nome)}</h2><p class="tipo" style="color:${p.cor || ''}${p.cor ? ';--x:' : ''}var(--${p.principal ? 'principal' : { pessoa: 'pessoa', dados: 'dados', externo: 'externo' }[p.tipo] || 'sistema'})">${seg(p.etiqueta)}</p>
+      <p class="resumo">${seg(p.texto)}</p>${p.abre ? `<a class="botao" href="#${p.abre}">${d.mer ? 'Abrir as tabelas' : 'Abrir por dentro'}${icone('seta')}</a>` : ''}
       ${p.faz ? `<h3>O que faz</h3><ul class="faz">${p.faz.map(f => `<li>${seg(f)}</li>`).join('')}</ul>` : ''}
-      ${lig('Recebe de', d.ligacoes.filter(l => l.para === k), 'de')}${lig('Envia para', d.ligacoes.filter(l => l.de === k), 'para')}
+      ${d.mer ? `${outras('Tabelas', p.tabelas)}${lig('Ligada a', d.ligacoes.filter(l => l.de === k), 'para')}${lig(p.tabelas ? 'Usada por' : 'Vem de', d.ligacoes.filter(l => l.para === k && l.de !== k), 'de')}${outras('Guarda o código de', p.guarda)}${p.solto?.length ? `<h3>Código que serve para mais de um lugar</h3><p class="fila">${fichas(p.solto, ' solta')}</p>` : ''}${outras('Quem guarda o código dela', p.usada)}` : lig('Recebe de', d.ligacoes.filter(l => l.para === k), 'de') + lig('Envia para', d.ligacoes.filter(l => l.de === k), 'para')}
       ${p.requisitos ? `<h3>Requisitos ligados</h3><ul class="selos">${p.requisitos.map(r => `<li class="${r.startsWith('RNF') ? 'rnf' : ''}"><b>${r}</b>${seg(D.requisitos[r])}</li>`).join('')}</ul>` : ''}</div></section>`);
     if (tinha) $('.painel').style.animation = 'none';
     $('.painel .fechar').onclick = () => { detalhe(null); palco.querySelector(`[data-p="${k}"]`)?.focus({ preventScroll: true }); foca(null); };
+    $$('.painel [data-tab]').forEach(b => b.onclick = e => { e.preventDefault(); if (b.dataset.a === id) detalhe(b.dataset.tab); else { escolher = b.dataset.tab; location.hash = b.dataset.a; } });
     $$('[data-ir]').forEach(b => b.onclick = () => detalhe(b.dataset.ir));
     revela();
   }
@@ -212,11 +241,11 @@ function tecnologias() {
   if (e) { e.classList.add('alvo'); e.scrollIntoView({ block: 'center' }); }
 }
 /* Páginas de texto: cada bloco de conteudo/paginas vira uma parte da tela */
-const rico = t => seg(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+const rico = t => seg(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, (_, x) => selo(x));
 const pinta = c => seg(c).replace(/(&#\d+;)|(\/\/.*|(?<=\s)#(?!\d).*)|\b(Funcionalidade|Cenário|Dado|Quando|Então|E|class|void|var|new|return|public|record|static|import|package|private|final|int|long)\b|(@\w+)/gm, (t, ent, com, pal, ano) => ent ? t : com ? `<i>${t}</i>` : pal ? `<b>${t}</b>` : `<u>${t}</u>`);
 const BLOCOS = {
   texto: b => `<p class="corrido">${rico(b.texto)}</p>`,
-  tabela: b => `<div class="bloco rola"><table${b.tabela.colunas.length > 3 ? ' class="larga4"' : ''}><thead><tr>${b.tabela.colunas.map(c => `<th>${seg(c)}</th>`).join('')}</tr></thead><tbody>${b.tabela.linhas.map(l => `<tr>${l.map((c, i) => `<td${b.tabela.colunas.length > 3 ? ` data-c="${seg(b.tabela.colunas[i])}"` : ''}>${i ? rico(c) : `<b>${rico(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+  tabela: b => `<div class="bloco rola"><table class="${b.tabela.colunas.length > 3 ? 'larga4 ' : ''}${b.tabela.classe || ''}"><thead><tr>${b.tabela.colunas.map(c => `<th>${seg(c)}</th>`).join('')}</tr></thead><tbody>${b.tabela.linhas.map(l => `<tr>${l.map((c, i) => `<td${b.tabela.colunas.length > 3 ? ` data-c="${seg(b.tabela.colunas[i])}"` : ''}>${i ? rico(c) : `<b>${rico(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
   codigo: b => `<figure class="codigo${/\.java$/.test(b.arquivo) ? '' : ' exemplo'}"><figcaption>${seg(b.arquivo)}</figcaption><pre tabindex="0"><code>${pinta(b.codigo.trimEnd())}</code></pre></figure>`,
   arvore: b => `<div class="bloco arvore">${b.arvore.trimEnd().split('\n').map(l => { const [, antes, nome, nota] = l.match(/^(\s*)(\S+)\s*(.*)$/); return `<p style="--n:${antes.length / 2}"${/\/$/.test(nome) ? '' : ' class="arq"'}>${icone(/\/$/.test(nome) ? 'pasta' : 'arquivinho')}<code>${seg(nome.replace(/\/$/, ''))}</code><span>${rico(nota)}</span></p>`; }).join('')}</div>`,
   passos: b => `<ol class="etapas">${b.passos.map(([n, t]) => `<li><b>${seg(n)}</b><span>${rico(t)}</span></li>`).join('')}</ol>`,
@@ -247,9 +276,10 @@ const FIGURAS = {
     ${seta('M150 90V133', 'fseta2')}${seta('M290 90V133', 'fseta2')}${seta('M220 546V491', 'fseta2')}</svg>`;
   },
 };
-function pagina(p) {
-  tela.innerHTML = `<div class="pagina prosa"><h1>${seg(p.titulo)}</h1><p class="guia">${seg(p.resumo)}</p>${p.partes.map(q => `<section data-t="${seg(q.nome)}"><h2>${seg(q.nome)}</h2>${q.blocos.map(b => BLOCOS[Object.keys(b).find(k => BLOCOS[k])](b)).join('')}</section>`).join('')}</div>`;
+function pagina(p, id) {
+  tela.innerHTML = `<div class="pagina prosa">${p.aba ? `<div class="abas-pagina">${abas(id, p.area)}</div>` : ''}<h1>${seg(p.titulo)}</h1><p class="guia">${seg(p.resumo)}</p>${p.partes.map(q => `<section data-t="${seg(q.nome)}"><h2${q.cor ? ` class="com-ic" style="--cor:${q.cor}"><span class="bloco-ic">${icone(q.icone)}</span` : ''}>${seg(q.nome)}</h2>${q.blocos.map(b => BLOCOS[Object.keys(b).find(k => BLOCOS[k])](b)).join('')}</section>`).join('')}</div>`;
   const e = escolher && $$('[data-t]').find(q => q.dataset.t === escolher); escolher = null;
+  $('.abas [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (e) e.scrollIntoView();
 }
 function emBreve(a) {
@@ -262,7 +292,7 @@ const limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 const vistos = new Set(), indice = [
   ...Object.entries(D.diagramas).flatMap(([a, d]) => d.pecas.filter(p => { const ja = vistos.has(d.area + p.id) || (p.tipo === 'conteiner' && d.nivel === 3); vistos.add(d.area + p.id); return !ja; }).map(p => ({ g: area(d.area).nome, a, k: p.id, n: p.nome, s: p.etiqueta, i: iconeDe(p), t: [p.nome, p.etiqueta, p.texto, ...(p.faz || []), ...(p.requisitos || []).flatMap(r => [r, p.requisitos.length > 6 ? '' : D.requisitos[r]])].join(' ') }))),
   ...D.tecnologias.grupos.flatMap(g => Object.entries(g.itens).map(([n, s]) => ({ g: 'Tecnologias', a: 'tecnologias', k: n, n, s: `${g.nome}, ${s}`, i: 'pilha', t: `${n} ${s} ${g.nome}` }))),
-  ...Object.entries(D.paginas).flatMap(([a, p]) => p.partes.map(q => ({ g: area(a).nome, a, k: q.nome, n: q.nome, s: q.busca, i: area(a).icone, t: q.nome + ' ' + q.busca + ' ' + JSON.stringify(q.blocos) }))),
+  ...Object.entries(D.paginas).flatMap(([a, p]) => p.partes.map(q => ({ g: area(p.area || a).nome, a, k: q.nome, n: q.nome, s: q.busca, i: q.icone || area(p.area || a).icone, t: q.nome + ' ' + q.busca + ' ' + JSON.stringify(q.blocos) }))),
   ...areas.map(a => ({ g: 'Áreas', a: a.id, k: '', n: a.nome, s: a.texto, i: a.icone, t: `${a.nome} ${a.texto}` })),
 ].map(i => ({ ...i, t: limpo(i.t) }));
 const busca = $('#busca'), termo = $('#termo'), achados = $('#achados'); let atual = 0;
@@ -293,9 +323,9 @@ $('#abrir-menu').onclick = () => { document.body.classList.add('aberto'); $('#ab
 $('#veu').onclick = fechaMenu; $('#busca-topo').onclick = $('#busca-lateral').onclick = abreBusca;
 function abre() {
   parar(); parar = () => {}; fechaMenu();
-  const alvo = location.hash.slice(1), a = area(D.diagramas[alvo]?.area || alvo), item = (id, ic, nome, fim, depois) => `<a href="#${id}" class="${depois ? 'depois' : ''}"${id === (a?.id || 'inicio') ? ' aria-current="page"' : ''}>${icone(ic)}${seg(nome)}${fim ? `<small>${fim}</small>` : ''}</a>`;
+  const alvo = location.hash.slice(1), a = area(D.diagramas[alvo]?.area || D.paginas[alvo]?.area || alvo), item = (id, ic, nome, fim, depois) => `<a href="#${id}" class="${depois ? 'depois' : ''}"${id === (a?.id || 'inicio') ? ' aria-current="page"' : ''}>${icone(ic)}${seg(nome)}${fim ? `<small>${fim}</small>` : ''}</a>`;
   $('#menu').innerHTML = item('inicio', 'inicio', 'Visão geral') + [...new Set(areas.map(q => q.grupo))].map(g => `<h2>${seg(g)}</h2>` + areas.filter(q => q.grupo === g).map(q => item(q.id, q.icone, q.nome, q.situacao === 'pronto' ? '' : 'Em breve', q.situacao !== 'pronto')).join('')).join('');
   scrollTo(0, 0);
-  if (!a) inicio(); else if (D.diagramas[a.id] && a.situacao === 'pronto') diagrama(D.diagramas[alvo] ? alvo : a.id); else if (a.id === 'tecnologias') tecnologias(); else if (D.paginas[a.id]) pagina(D.paginas[a.id]); else emBreve(a);
+  if (!a) inicio(); else if (D.paginas[alvo]) pagina(D.paginas[alvo], alvo); else if (D.diagramas[a.id] && a.situacao === 'pronto') diagrama(D.diagramas[alvo] ? alvo : a.id); else if (a.id === 'tecnologias') tecnologias(); else if (D.paginas[a.id]) pagina(D.paginas[a.id]); else emBreve(a);
 }
 addEventListener('hashchange', abre); abre();
