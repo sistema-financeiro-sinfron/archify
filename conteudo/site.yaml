@@ -1,0 +1,72 @@
+titulo: Arquitetura do Sinfron
+resumo: Entenda o sistema por partes, do celular ao banco de dados. Abra um desenho e clique em uma peça para ver o que ela faz.
+
+# Metas que já estão nos requisitos
+numeros:
+  - { valor: "13", texto: funções do sistema }
+  - { valor: "15", texto: metas de qualidade }
+  - { valor: "5 s", texto: "no máximo, para aparecer no outro aparelho" }
+  - { valor: "99,5%", texto: "do mês no ar, no mínimo" }
+
+# Para abrir uma área nova: crie o arquivo dela e troque "depois" por "pronto".
+areas:
+  - { id: contexto, grupo: Níveis do C4, nivel: 1, icone: mapa, nome: Contexto, situacao: pronto, texto: Quem usa o Sinfron e o que se liga a ele. }
+  - { id: conteineres, grupo: Níveis do C4, nivel: 2, icone: caixas, nome: Contêineres, situacao: pronto, texto: As partes que rodam e como conversam. }
+  - id: modulos
+    grupo: Níveis do C4
+    nivel: 3
+    icone: modulo
+    nome: Módulos
+    situacao: depois
+    texto: Os componentes que existem dentro do servidor.
+    mostra: [Os módulos dentro do servidor, O limite entre eles, Qual módulo pode chamar qual]
+  - id: banco
+    grupo: Visões
+    icone: dados
+    nome: Banco de dados
+    situacao: depois
+    texto: As tabelas e as ligações entre elas.
+    mostra: [As tabelas e os campos, As ligações entre as tabelas, A separação dos dados por família]
+  - id: fluxos
+    grupo: Visões
+    icone: fluxo
+    nome: Fluxos
+    situacao: depois
+    texto: O passo a passo das ações principais.
+    mostra: [O caminho de cada ação dentro do sistema, "Um exemplo é lançar uma despesa", O que acontece quando algo dá errado]
+  - id: api
+    grupo: Visões
+    icone: api
+    nome: API
+    situacao: depois
+    texto: Os pedidos que o servidor aceita.
+    mostra: [Os endereços que o aplicativo pode chamar, O que enviar em cada pedido, O que volta como resposta]
+  - id: telas
+    grupo: Visões
+    icone: celular
+    nome: Telas
+    situacao: depois
+    texto: O protótipo do aplicativo.
+    mostra: [As telas no celular e no computador, O caminho entre uma tela e outra]
+  - { id: tecnologias, grupo: Apoio, icone: pilha, nome: Tecnologias, situacao: pronto, texto: Com o que cada parte é construída. }
+  - id: qualidade
+    grupo: Apoio
+    icone: meta
+    nome: Metas de qualidade
+    situacao: depois
+    texto: Como cada meta vai ser cumprida.
+    mostra: [As 15 metas dos requisitos, O que a arquitetura faz para cumprir cada uma]
+  - id: riscos
+    grupo: Apoio
+    icone: alerta
+    nome: Riscos
+    situacao: depois
+    texto: O que pode dar errado e o plano para cada caso.
+    mostra: [Os riscos do projeto, A chance e o impacto de cada um, O plano para evitar ou resolver]
+  - id: rastreio
+    grupo: Apoio
+    icone: ligacao
+    nome: Rastreabilidade
+    situacao: depois
+    texto: Qual parte atende cada requisito.
+    mostra: [Cada requisito e as partes que o atendem, Os requisitos que ainda estão sem parte]

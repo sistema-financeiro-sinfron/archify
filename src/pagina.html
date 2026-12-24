@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arquitetura do Sinfron</title>
+<meta name="claude:search" content="Site de arquitetura do Sinfron, um sistema financeiro. Mostra os diagramas do C4 Model em um quadro claro com grade de pontos, menu lateral, busca rápida e um painel com os detalhes de cada peça. Também chamado de documentação de arquitetura ou C4.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="SIMBOLO">
+<style>
+/*ESTILO*/
+</style>
+</head>
+<body>
+<div class="topo">
+  <button type="button" id="abrir-menu" aria-label="Abrir o menu" aria-expanded="false"></button>
+  <a class="marca" href="#inicio"><img src="SIMBOLO" alt="" width="30" height="30"><span>Sinfron</span></a>
+  <button type="button" id="busca-topo" aria-label="Buscar"></button>
+</div>
+<aside class="lateral" id="lateral">
+  <a class="marca" href="#inicio"><img src="SIMBOLO" alt="" width="36" height="36"><span>Sinfron<small>Arquitetura</small></span></a>
+  <button type="button" class="campo-busca" id="busca-lateral"></button>
+  <nav id="menu" aria-label="Áreas da arquitetura"></nav>
+</aside>
+<div class="veu" id="veu"></div>
+<main id="tela"></main>
+<dialog id="busca" aria-label="Buscar na arquitetura">
+  <label class="linha-busca"><span id="lupa"></span><input id="termo" type="search" placeholder="Buscar peça, tecnologia ou requisito" autocomplete="off" aria-controls="achados"></label>
+  <div id="achados" role="listbox" aria-label="Resultados"></div>
+</dialog>
+<script id="dados" type="application/json">/*DADOS*/</script>
+<script>
+{
+/*CODIGO*/
+}
+</script>
+</body>
+</html>

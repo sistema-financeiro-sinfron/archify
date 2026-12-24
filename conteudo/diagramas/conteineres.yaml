@@ -1,0 +1,84 @@
+nivel: 2
+titulo: Diagrama de Contêineres do Sinfron
+resumo: As partes que rodam dentro do Sinfron e como conversam.
+grupo: Sinfron
+
+# "lugar" é opcional: [coluna, linha]. Sem ele, o site escolhe o lugar sozinho.
+pecas:
+  - id: usuario
+    tipo: pessoa
+    lugar: [1, 1]
+    nome: Usuário
+    texto: Casal, pessoa sozinha ou administrador.
+    faz:
+      - Usa o Sinfron no celular ou no computador.
+    requisitos: [RF-12, RNF-10]
+  - id: aplicativo
+    tipo: conteiner
+    icone: aplicativo
+    lugar: [2, 1]
+    dentro: true
+    nome: Aplicativo
+    tecnologia: Angular 22, PWA
+    texto: Mostra as telas no celular e no computador.
+    faz:
+      - Instala no celular e abre no navegador, com um código só.
+      - Avisa quando está sem internet e não perde o que foi digitado.
+    requisitos: [RNF-03, RNF-09, RNF-10, RNF-11]
+  - id: servidor
+    tipo: conteiner
+    principal: true
+    icone: servidor
+    lugar: [3, 1]
+    dentro: true
+    nome: Servidor
+    tecnologia: Java 25, Spring Boot 4.2
+    texto: Cuida das regras de dinheiro, do login e da segurança.
+    faz:
+      - É um monólito modular, um sistema só dividido em módulos com limites claros.
+      - Usa arquitetura hexagonal onde há regra de dinheiro e camadas simples nos cadastros.
+      - Atualiza os outros aparelhos quando algo muda.
+    requisitos: [RNF-02, RNF-05, RNF-06, RNF-13]
+  - id: banco
+    tipo: dados
+    lugar: [4, 1]
+    dentro: true
+    nome: Banco de dados
+    tecnologia: MySQL 9.7
+    texto: Guarda tudo, separado por família.
+    faz:
+      - Valores em dinheiro usam o tipo DECIMAL, que não erra centavos.
+      - Toda mudança nas tabelas fica registrada com o Flyway.
+    requisitos: [RNF-05, RNF-06, RNF-12]
+  - id: automacoes
+    tipo: conteiner
+    icone: engrenagem
+    lugar: [3, 2]
+    dentro: true
+    nome: Automações
+    tecnologia: Python
+    texto: Lê extratos e faz a cópia de segurança.
+    faz:
+      - Lê planilhas e extratos importados.
+      - Faz a cópia de segurança todos os dias.
+    requisitos: [RF-13, RNF-08]
+  - id: copia
+    tipo: dados
+    lugar: [4, 2]
+    dentro: true
+    nome: Cópia de segurança
+    tecnologia: Arquivos
+    texto: Uma por dia, por 30 dias, fora do servidor.
+    faz:
+      - Fica em um lugar separado do servidor principal.
+      - A recuperação é testada todo mês.
+    requisitos: [RNF-08]
+
+ligacoes:
+  - { de: usuario, para: aplicativo, texto: Lança e acompanha }
+  - { de: aplicativo, para: servidor, texto: Faz pedidos, detalhe: HTTPS/JSON }
+  - { de: servidor, para: aplicativo, texto: Envia novidades, detalhe: SSE, tipo: evento }
+  - { de: servidor, para: banco, texto: Lê e grava, detalhe: SQL }
+  - { de: servidor, para: automacoes, texto: Envia extratos, detalhe: REST/JSON }
+  - { de: automacoes, para: servidor, texto: Devolve os dados, detalhe: REST/JSON }
+  - { de: automacoes, para: copia, texto: Grava a cópia }

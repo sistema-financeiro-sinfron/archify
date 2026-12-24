@@ -1,0 +1,19 @@
+/* Design tokens do Sinfron. Mude aqui e o site inteiro acompanha. */
+:root{
+  color-scheme:light;
+  /* superfícies */
+  --fundo:#f5f5f7; --barra:#fbfbfd; --cartao:#fff; --pontos:#dbe2ec;
+  --fio:rgba(0,0,0,.08); --sombra:0 4px 16px rgba(0,0,0,.04); --sombra-alta:0 12px 40px rgba(15,23,42,.12);
+  /* texto */
+  --tinta:#1d1d1f; --texto:#515157; --apoio:#6a6a71;
+  /* C4: cada tipo tem uma cor cheia e uma cor de fundo */
+  --sistema:#2152e5;   --sistema-claro:#e9eefd;   /* sistema e contêiner */
+  --principal:#0b7a58; --principal-claro:#e4f4ed; /* serviço principal */
+  --dados:#a85a06;     --dados-claro:#fcefdc;     /* banco de dados */
+  --pessoa:#475569;    --pessoa-claro:#e9edf2;    /* pessoa */
+  --externo:#6b7280;   --externo-claro:#f0f1f4;   /* sistema externo */
+  --seta:#8f9bad;
+  /* forma */
+  --raio:18px; --raio-p:11px; --calma:.22s cubic-bezier(.3,.7,.3,1);
+  --letra:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+}

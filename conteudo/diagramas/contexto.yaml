@@ -1,0 +1,58 @@
+nivel: 1
+titulo: Diagrama de Contexto do Sinfron
+resumo: Quem usa o Sinfron e o que se liga a ele.
+
+pecas:
+  - id: casal
+    tipo: pessoa
+    nome: Casal
+    texto: Duas pessoas com um login só.
+    faz:
+      - Ao abrir, o sistema pergunta quem está usando.
+      - Cada um vê primeiro o que é seu e pode mostrar tudo.
+    requisitos: [RF-02, RF-12]
+  - id: sozinha
+    tipo: pessoa
+    nome: Pessoa sozinha
+    texto: Usa a conta única, só com os dados dela.
+    faz:
+      - As funções são as mesmas da conta de casal.
+      - Não aparece a pergunta de quem está usando nem o acerto entre os dois.
+    requisitos: [RF-12]
+  - id: admin
+    tipo: pessoa
+    nome: Administrador
+    texto: Libera quem pode criar uma conta.
+    faz:
+      - O Sinfron não é aberto ao público.
+      - Só quem for liberado consegue criar conta.
+    requisitos: [RF-12]
+  - id: sinfron
+    tipo: sistema
+    nome: Sinfron
+    texto: Controla receitas, despesas, contas, cartões, empréstimos e planejamento.
+    abre: conteineres
+    faz:
+      - Junta a vida financeira de cada um e a do casal.
+      - Mostra o saldo de hoje e a previsão dos próximos 12 meses.
+      - Funciona no celular e no computador.
+    requisitos: [RF-01, RF-02, RF-03, RF-04, RF-05, RF-06, RF-07, RF-08, RF-09, RF-10, RF-11, RF-12, RF-13]
+  - id: whatsapp
+    tipo: externo
+    futuro: true
+    nome: WhatsApp
+    texto: Integração com o aplicativo de mensagens.
+    requisitos: [RNF-12]
+  - id: bancos
+    tipo: externo
+    futuro: true
+    nome: Bancos e cartões
+    texto: Conexão automática, sem digitar.
+    requisitos: [RNF-12]
+
+ligacoes:
+  - { de: casal, para: sinfron, texto: Lança e acompanha o dinheiro }
+  - { de: sozinha, para: sinfron, texto: Lança e acompanha o dinheiro }
+  - { de: admin, para: sinfron, texto: Libera novas contas }
+  - { de: sinfron, para: whatsapp, texto: Integração futura, tipo: futuro }
+  - { de: sinfron, para: bancos, texto: Integração futura, tipo: futuro }

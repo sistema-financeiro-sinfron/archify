@@ -1,0 +1,14 @@
+{
+  "name": "sinfron-arquitetura",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ferramentas/gerar.mjs",
+    "dev": "node --watch-path=conteudo --watch-path=src ferramentas/gerar.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "elkjs": "^0.12.2",
+    "yaml": "^2.9.1"
+  }
+}

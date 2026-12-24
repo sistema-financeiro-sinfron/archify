@@ -1,0 +1,21 @@
+titulo: Tecnologias
+resumo: Com o que cada parte é construída. As escolhas podem mudar durante o projeto.
+grupos:
+  - nome: Arquitetura
+    itens: { Monólito modular: um sistema só em módulos, Spring Modulith: vigia o limite entre os módulos, Hexagonal: onde há regra de dinheiro, Camadas simples: nos cadastros }
+  - nome: Telas
+    itens: { Angular 22: base do aplicativo, TypeScript: linguagem, Tailwind CSS: aparência, Apache ECharts: gráficos, PWA: instala no celular, Figma: protótipo }
+  - nome: Servidor
+    itens: { Java 25: linguagem, Spring Boot 4.2: base do servidor, Spring Security: login e sessões, Spring Data JPA: acesso ao banco, Maven: montagem }
+  - nome: Automações
+    itens: { Python: linguagem das tarefas de apoio }
+  - nome: Dados
+    itens: { MySQL 9.7: banco, DECIMAL: tipo dos valores, Flyway: histórico das tabelas }
+  - nome: Conversa entre as partes
+    itens: { REST com JSON: pedidos, "Server-Sent Events (SSE)": atualização entre aparelhos, Swagger: documentação da API, Postman: teste da API }
+  - nome: Testes
+    itens: { JUnit: servidor, Testcontainers: banco de verdade, Vitest: telas, pytest: automações, Playwright: ponta a ponta, SonarQube Cloud: análise do código }
+  - nome: Entrega
+    itens: { Git e GitHub: versões, GitHub Actions: testes e entrega, Docker: empacotamento, Docker Compose: ambiente local, Spring Boot Actuator: saúde do sistema }
+  - nome: Jeito de programar
+    itens: { Orientação a objetos: base, DDD leve: nomes do negócio no código, TDD: teste primeiro nas regras de dinheiro, BDD: "critérios Dado, Quando, Então" }
