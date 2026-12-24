@@ -101,7 +101,7 @@ function inicio() {
     <h2>Do sistema inteiro até as peças</h2><p>O C4 Model funciona como um mapa. Cada nível aproxima mais.</p>
     <div class="niveis">${niveis.map(a => `<a class="bloco nivel" href="#${a.id}"><div class="mini grade-pontos">${miniatura(a)}</div><div><h3>${seg(a.nome)}</h3><p>${seg(a.texto)}</p>${a.situacao === 'pronto' ? `<span class="abrir">Abrir nível ${a.nivel}${icone('seta')}</span>` : `<span class="abrir espera">Nível ${a.nivel}, em breve</span>`}</div></a>`).join('')}</div>
     <h2>Outras visões</h2>
-    <div class="bloco lista">${outras.map(a => `<a href="#${a.id}"><div class="quadradinho">${icone(a.icone)}</div><span><b>${seg(a.nome)}</b>${seg(a.texto)}</span>${a.situacao === 'pronto' ? '<small class="pronto">Pronto</small>' : '<small>Em breve</small>'}</a>`).join('')}</div>
+    <div class="bloco lista">${outras.map(a => `<a href="#${a.id}"><div class="quadradinho">${icone(a.icone)}</div><span><b>${seg(a.nome)}</b>${seg(a.texto)}</span>${a.situacao === 'pronto' ? '<small class="pronto">Pronto</small>' : '<small>Na construção</small>'}</a>`).join('')}</div>
   </div>`;
   const bola = $('#bola'), trilhos = TRILHOS.map(t => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', t); return p; });
   let passo = 0, t0 = performance.now(), quadro = 0;
@@ -260,8 +260,25 @@ const BLOCOS = {
   passos: b => `<ol class="etapas">${b.passos.map(([n, t]) => `<li><b>${seg(n)}</b><span>${rico(t)}</span></li>`).join('')}</ol>`,
   tabelas: b => `<div class="gavetas">${b.tabelas.map(t => `<details style="--cor:${t.cor}" data-gaveta="${t.nome}"><summary><span><b>${t.nome}</b><span>${seg(t.texto)}</span></span><span class="fila">${t.requisitos.map(r => `<span title="${seg(D.requisitos[r])}">${selo(r)}</span>`).join('')}</span><small>${t.campos.length} campos</small></summary>${camposHtml(t.campos)}</details>`).join('')}</div>`,
   lista: b => `<ul class="bloco vai">${b.lista.map(m => `<li>${icone('meta')}<span>${rico(m)}</span></li>`).join('')}</ul>`,
+  sequencia: b => sequencia(b.sequencia),
+  ese: b => `<div class="ese">${b.ese.map(([q, r, req]) => `<div class="bloco"><h3>${seg(q)}</h3><p>${rico(r)}</p><span title="${seg(D.requisitos[req])}">${selo(req)}</span></div>`).join('')}</div>`,
   figura: b => `<div class="bloco cena grade-pontos">${FIGURAS[b.figura]()}</div>`,
 };
+/* Desenho de sequência: uma coluna para cada peça e uma linha para cada passo.
+   Em tela estreita, a mesma lista vira um passo embaixo do outro. */
+function sequencia({ quem, passos }) {
+  const N = quem.length, cor = i => `--cor:var(--${quem[i].cor})`, meio = i => (i + .5) / N * 100;
+  const passo = p => {
+    if (p.junto) return `<li class="junto"><p>${icone('cadeado')}${seg(p.junto)}</p><ol>${p.passos.map(passo).join('')}</ol></li>`;
+    const [a, z] = [Math.min(p.i, p.j), Math.max(p.i, p.j)], so = p.tipo === 'nela';
+    const nomes = so ? `<b>${seg(quem[p.i].nome)}</b>` : `<b>${seg(quem[p.i].nome)}</b>${icone('seta')}<b>${seg(quem[p.j].nome)}</b>`;
+    return `<li class="passo ${p.tipo}${p.j < p.i ? ' esquerda' : ''}${so && p.i === N - 1 ? ' fim' : ''}" style="${cor(p.i)};--a:${meio(a)}%;--l:${(z - a) / N * 100}%;--m:${(meio(a) + meio(z)) / 2}%">
+      <div class="fala"><span class="num">${p.n}</span><small class="rota">${nomes}</small><strong>${seg(p.texto)}</strong>${p.nota ? `<span class="nota">${seg(p.nota)}</span>` : ''}${p.tabelas.length ? `<span class="fila">${p.tabelas.map(([t, d]) => `<a class="ficha" href="#${d}" data-ver="${t}" title="Ver a tabela">${icone('tabela')}${t}</a>`).join('')}</span>` : ''}</div>${so ? '' : '<i class="fio"></i>'}</li>`;
+  };
+  return `<div class="bloco sequencia" style="--n:${N}"><div class="quem">${quem.map((q, i) => `<div style="${cor(i)}"><span class="bloco-ic">${icone(q.icone)}</span><b>${seg(q.nome)}</b><small>${seg(q.sub)}</small></div>`).join('')}</div>
+    <div class="raias" aria-hidden="true">${quem.map(() => '<i></i>').join('')}</div><ol class="passos-seq">${passos.map(passo).join('')}</ol></div>
+    <ul class="chave-seq"><li><i class="fio"></i>Pedido</li><li><i class="fio volta"></i>Resposta</li><li><i class="fio evento"></i>Aviso de que algo mudou</li><li>${icone('tabela')}Tabela usada no passo. Clique para ver os campos.</li></ul>`;
+}
 const FIGURAS = {
   hexagono: () => {
     const caixa = (x, y, t, s, c) => `<g transform="translate(${x} ${y})"><rect width="196" height="82" rx="18" fill="#fff" stroke="${c}" stroke-opacity=".45" stroke-width="1.500"/><text x="98" y="36" text-anchor="middle" font-size="18" font-weight="650" fill="#1d1d1f">${t}</text><text x="98" y="59" text-anchor="middle" font-size="15" fill="#515157">${s}</text></g>`;
@@ -287,14 +304,15 @@ const FIGURAS = {
   },
 };
 function pagina(p, id) {
-  tela.innerHTML = `<div class="pagina prosa">${p.aba ? `<div class="abas-pagina">${abas(id, p.area)}</div>` : ''}<h1>${seg(p.titulo)}</h1><p class="guia">${seg(p.resumo)}</p>${p.area === 'banco' ? '<button type="button" class="botao" id="abrir-tudo">Abrir todas</button>' : ''}${p.partes.map(q => `<section data-t="${seg(q.nome)}"><h2${q.cor ? ` class="com-ic" style="--cor:${q.cor}"><span class="bloco-ic">${icone(q.icone)}</span` : ''}>${seg(q.nome)}</h2>${q.blocos.map(b => BLOCOS[Object.keys(b).find(k => BLOCOS[k])](b)).join('')}</section>`).join('')}</div>`;
+  tela.innerHTML = `<div class="pagina prosa${p.area === 'fluxos' ? ' larga-seq' : ''}">${p.aba ? `<div class="abas-pagina">${abas(id, p.area)}</div>` : ''}<h1>${seg(p.titulo)}</h1><p class="guia">${seg(p.resumo)}</p>${p.requisitos ? `<ul class="fila reqs">${p.requisitos.map(r => `<li title="${seg(D.requisitos[r])}">${selo(r)}<span>${seg(D.requisitos[r])}</span></li>`).join('')}</ul>` : ''}${p.area === 'banco' ? '<button type="button" class="botao" id="abrir-tudo">Abrir todas</button>' : ''}${p.partes.map(q => `<section data-t="${seg(q.nome)}"><h2${q.cor ? ` class="com-ic" style="--cor:${q.cor}"><span class="bloco-ic">${icone(q.icone)}</span` : ''}>${seg(q.nome)}</h2>${q.blocos.map(b => BLOCOS[Object.keys(b).find(k => BLOCOS[k])](b)).join('')}</section>`).join('')}</div>`;
   if ($('#abrir-tudo')) $('#abrir-tudo').onclick = e => { const l = $$('[data-gaveta]'), abre = l.some(q => !q.open); l.forEach(q => q.open = abre); e.target.textContent = abre ? 'Fechar todas' : 'Abrir todas'; };
+  $$('[data-ver]').forEach(a => a.onclick = () => { escolher = a.dataset.ver; });
   const e = escolher && $$('[data-t]').find(q => q.dataset.t === escolher); escolher = null;
   $('.abas [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (e) e.scrollIntoView();
 }
 function emBreve(a) {
-  tela.innerHTML = `<div class="pagina"><h1>${seg(a.nome)}</h1><p class="guia">${seg(a.texto)} Esta parte ainda não começou.</p>
+  tela.innerHTML = `<div class="pagina"><h1>${seg(a.nome)}</h1><p class="guia">${seg(a.texto)} Esta parte é feita na fase de construção.</p>
     <h2>O que vai aparecer aqui</h2><ul class="bloco vai">${a.mostra.map(m => `<li>${icone('mapa')}${seg(m)}</li>`).join('')}</ul><a class="botao" href="#conteineres">Ver os contêineres${icone('seta')}</a></div>`;
 }
 
@@ -303,7 +321,8 @@ const limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 const vistos = new Set(), indice = [
   ...Object.entries(D.diagramas).flatMap(([a, d]) => d.pecas.filter(p => { const ja = vistos.has(d.area + p.id) || (p.tipo === 'conteiner' && d.nivel === 3); vistos.add(d.area + p.id); return !ja; }).map(p => ({ g: area(d.area).nome, a, k: p.id, n: p.nome, s: p.etiqueta, i: iconeDe(p), t: [p.nome, p.etiqueta, p.texto, ...(p.campos || []).map(f => f.n), ...(p.faz || []), ...(p.requisitos || []).flatMap(r => [r, p.requisitos.length > 6 ? '' : D.requisitos[r]])].join(' ') }))),
   ...D.tecnologias.grupos.flatMap(g => Object.entries(g.itens).map(([n, s]) => ({ g: 'Tecnologias', a: 'tecnologias', k: n, n, s: `${g.nome}, ${s}`, i: 'pilha', t: `${n} ${s} ${g.nome}` }))),
-  ...Object.entries(D.paginas).flatMap(([a, p]) => p.partes.map(q => ({ g: area(p.area || a).nome, a, k: q.nome, n: q.nome, s: q.busca, i: q.icone || area(p.area || a).icone, t: q.nome + ' ' + q.busca + ' ' + JSON.stringify(q.blocos) }))),
+  ...Object.entries(D.paginas).filter(([, p]) => p.area === 'fluxos').map(([a, p]) => ({ g: 'Fluxos', a, k: '', n: p.titulo, s: p.partes[0].busca, i: 'fluxo', t: p.titulo + ' ' + p.resumo + ' ' + p.requisitos.join(' ') + ' ' + JSON.stringify(p.partes).replace(/"(i|j|n|cor|icone|tipo)":[^,}]*/g, '') })),
+  ...Object.entries(D.paginas).filter(([, p]) => p.area !== 'fluxos').flatMap(([a, p]) => p.partes.map(q => ({ g: area(p.area || a).nome, a, k: q.nome, n: q.nome, s: q.busca, i: q.icone || area(p.area || a).icone, t: q.nome + ' ' + q.busca + ' ' + JSON.stringify(q.blocos) }))),
   ...areas.map(a => ({ g: 'Áreas', a: a.id, k: '', n: a.nome, s: a.texto, i: a.icone, t: `${a.nome} ${a.texto}` })),
 ].map(i => ({ ...i, t: limpo(i.t) }));
 const busca = $('#busca'), termo = $('#termo'), achados = $('#achados'); let atual = 0;
@@ -335,7 +354,7 @@ $('#veu').onclick = fechaMenu; $('#busca-topo').onclick = $('#busca-lateral').on
 function abre() {
   parar(); parar = () => {}; fechaMenu();
   const alvo = location.hash.slice(1), a = area(D.diagramas[alvo]?.area || D.paginas[alvo]?.area || alvo), item = (id, ic, nome, fim, depois) => `<a href="#${id}" class="${depois ? 'depois' : ''}"${id === (a?.id || 'inicio') ? ' aria-current="page"' : ''}>${icone(ic)}${seg(nome)}${fim ? `<small>${fim}</small>` : ''}</a>`;
-  $('#menu').innerHTML = item('inicio', 'inicio', 'Visão geral') + [...new Set(areas.map(q => q.grupo))].map(g => `<h2>${seg(g)}</h2>` + areas.filter(q => q.grupo === g).map(q => item(q.id, q.icone, q.nome, q.situacao === 'pronto' ? '' : 'Em breve', q.situacao !== 'pronto')).join('')).join('');
+  $('#menu').innerHTML = item('inicio', 'inicio', 'Visão geral') + [...new Set(areas.map(q => q.grupo))].map(g => `<h2>${seg(g)}</h2>` + areas.filter(q => q.grupo === g).map(q => item(q.id, q.icone, q.nome, q.situacao === 'pronto' ? '' : 'Na construção', q.situacao !== 'pronto')).join('')).join('');
   scrollTo(0, 0);
   if (!a) inicio(); else if (D.paginas[alvo]) pagina(D.paginas[alvo], alvo); else if (D.diagramas[a.id] && a.situacao === 'pronto') diagrama(D.diagramas[alvo] ? alvo : a.id); else if (a.id === 'tecnologias') tecnologias(); else if (D.paginas[a.id]) pagina(D.paginas[a.id]); else emBreve(a);
 }

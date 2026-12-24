@@ -19,6 +19,7 @@ ligacoes:
   - { de: emprestimos, para: lancamentos, texto: Cria as parcelas }
   - { de: lancamentos, para: emprestimos, texto: Diz que foi paga, tipo: evento }
   - { de: lancamentos, para: cartoes, texto: Põe na fatura }
+  - { de: cartoes, para: lancamentos, texto: Diz que foi paga, tipo: evento }
   - { de: acertos, para: cartoes, texto: Lê a fatura de cada um }
   - { de: lancamentos, para: contas, texto: Soma ou desconta }
   - { de: cartoes, para: contas, texto: Paga a fatura }

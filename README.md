@@ -24,6 +24,7 @@ Cada mudança na `main` monta o site e coloca a versão nova no ar.
 | Mudar ou criar um módulo do servidor | Editar `conteudo/modulos.yaml` e colocar o módulo em um dos diagramas `modulos*.yaml` |
 | Mudar uma tabela do banco | Editar `conteudo/banco.yaml` |
 | Mudar um campo de uma tabela | Editar `conteudo/campos.yaml` |
+| Mudar ou criar um fluxo | Editar `conteudo/fluxos.yaml` |
 | Mudar o jeito de programar | Editar `conteudo/paginas/codigo.yaml` |
 | Mudar como uma meta é cumprida | Editar `conteudo/paginas/qualidade.yaml` |
 | Trocar uma tecnologia | Editar `conteudo/tecnologias.yaml` |
@@ -44,6 +45,7 @@ A montagem para e mostra o erro quando:
 - uma tabela liga direto na tabela de outro módulo;
 - uma tabela não tem campos, repete um campo ou foge do padrão de nomes;
 - um campo `ID_` não aponta para nenhuma tabela, ou uma ligação do desenho não tem o campo dela;
+- um passo de um fluxo usa a tabela de outro módulo, ou dois módulos que não se falam no nível 3;
 - as setas do mapa geral do banco não batem com os códigos guardados.
 
 ## Tipos de peça

@@ -8,7 +8,7 @@ numeros:
   - { valor: "5 s", texto: "no máximo, para aparecer no outro aparelho" }
   - { valor: "99,5%", texto: "do mês no ar, no mínimo" }
 
-# Para abrir uma área nova: crie o arquivo dela e troque "depois" por "pronto".
+# "depois" é o que nasce na construção. Quando existir, crie o arquivo e troque por "pronto".
 areas:
   - { id: contexto, grupo: Níveis do C4, nivel: 1, icone: mapa, nome: Contexto, situacao: pronto, texto: Quem usa o Sinfron e o que se liga a ele. }
   - { id: conteineres, grupo: Níveis do C4, nivel: 2, icone: caixas, nome: Contêineres, situacao: pronto, texto: As partes que rodam e como conversam. }
@@ -26,26 +26,20 @@ areas:
     nome: Banco de dados
     situacao: pronto
     texto: "As tabelas, os campos e as ligações entre elas."
-  - id: fluxos
-    grupo: Visões
-    icone: fluxo
-    nome: Fluxos
-    situacao: depois
-    texto: O passo a passo das ações principais.
-    mostra: [O caminho de cada ação dentro do sistema, "Um exemplo é lançar uma despesa", O que acontece quando algo dá errado]
+  - { id: fluxos, grupo: Visões, icone: fluxo, nome: Fluxos, situacao: pronto, texto: O passo a passo das ações principais. }
   - id: api
     grupo: Visões
     icone: api
     nome: API
     situacao: depois
-    texto: Os pedidos que o servidor aceita.
+    texto: O contrato da API é o Swagger, que nasce junto com o código.
     mostra: [Os endereços que o aplicativo pode chamar, O que enviar em cada pedido, O que volta como resposta]
   - id: telas
     grupo: Visões
     icone: celular
     nome: Telas
     situacao: depois
-    texto: O protótipo do aplicativo.
+    texto: As telas são desenhadas em cada entrega.
     mostra: [As telas no celular e no computador, O caminho entre uma tela e outra]
   - { id: tecnologias, grupo: Apoio, icone: pilha, nome: Tecnologias, situacao: pronto, texto: Com o que cada parte é construída. }
   - id: qualidade

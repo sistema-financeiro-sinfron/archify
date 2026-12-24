@@ -3,6 +3,7 @@ import { readFileSync as ler, readdirSync, writeFileSync, mkdirSync } from 'node
 import { parse } from 'yaml';
 import ELK from 'elkjs';
 import { montaBanco } from './banco.mjs';
+import { montaFluxos } from './fluxos.mjs';
 
 const yaml = c => parse(ler(`conteudo/${c}`, 'utf8'));
 const elk = new ELK();
@@ -190,6 +191,7 @@ for (const [n, p] of Object.entries(paginas)) for (const q of p.partes) for (con
 const semMeta = Object.keys(requisitos).filter(r => r.startsWith('RNF-') && !JSON.stringify(paginas.qualidade).includes(r));
 const banco = montaBanco(yaml('banco.yaml'), yaml('campos.yaml'), { modulos, requisitos, grade, linhas });
 Object.assign(diagramas, banco.diagramas); paginas['banco-lista'] = banco.lista;
+Object.assign(paginas, montaFluxos(yaml('fluxos.yaml'), { modulos, requisitos, diagramas, donas: banco.donas, paginaDaTabela: t => Object.keys(banco.diagramas).find(k => k !== 'banco' && banco.diagramas[k].pecas.some(p => p.id === t)) }));
 for (const [k, d] of Object.entries(diagramas).sort((a, b) => (a[1].ordem || 0) - (b[1].ordem || 0))) { delete diagramas[k]; diagramas[k] = d; }
 if (semMeta.length) throw new Error(`conteudo/paginas/qualidade.yaml: requisitos sem resposta: ${semMeta.join(', ')}`);
 const fonte = ler('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2').toString('base64');

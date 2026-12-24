@@ -1,0 +1,194 @@
+# Os fluxos principais. Cada um vira uma aba da área Fluxos.
+# Passos:
+#   { de, para, texto }                  uma peça pede algo para outra
+#   { de, para, texto, tipo: evento }    uma peça avisa que algo aconteceu
+#   { de, para, texto, tipo: volta }     a resposta de um pedido
+#   { em, texto, tabelas }               a peça trabalha sozinha e grava nas tabelas
+#   { junto: título, passos }            passos que são salvos todos juntos
+# A montagem confere tudo com os módulos, as ligações do nível 3 e as tabelas do banco.
+
+# Quem participa e não é módulo
+participantes:
+  administrador: { nome: Administrador, sub: Quem usa, icone: pessoa, cor: pessoa }
+  aplicativo: { nome: Aplicativo, sub: Celular ou computador, icone: aplicativo, cor: sistema }
+  outro: { nome: Outro aparelho, sub: Também conectado, icone: celular, cor: sistema }
+  entrada: { nome: Entrada, sub: Confere todo pedido, icone: servidor, cor: pessoa, usa: [acesso, sincronizacao] }
+  automacoes: { nome: Automações, sub: Python, icone: engrenagem, cor: sistema }
+
+fluxos:
+  - id: fluxos
+    aba: Despesa
+    titulo: Lançar uma despesa
+    resumo: Uma despesa já paga, com dinheiro da conta. É o caminho mais usado do sistema.
+    requisitos: [RF-01, RF-03, RNF-02, RNF-05]
+    quem: [administrador, aplicativo, entrada, lancamentos, contas, sincronizacao, outro]
+    passos:
+      - { de: administrador, para: aplicativo, texto: Preenche e salva, nota: A despesa já vem no nome de quem está usando. }
+      - { de: aplicativo, para: entrada, texto: Envia a despesa, nota: Com um código único do envio. }
+      - junto: Salva tudo ou não salva nada
+        passos:
+          - { em: entrada, texto: Confere o login e se o envio é novo, tabelas: [DISPOSITIVO, ENVIO] }
+          - { de: entrada, para: lancamentos, texto: Entrega o pedido, nota: Já com a família de quem entrou. }
+          - { em: lancamentos, texto: Confere os dados e grava a despesa, tabelas: [LANCAMENTO] }
+          - { de: lancamentos, para: contas, texto: Pede o desconto }
+          - { em: contas, texto: Desconta do saldo, tabelas: [MOVIMENTO_CONTA, CONTA] }
+          - { de: lancamentos, para: sincronizacao, texto: Avisa que mudou, tipo: evento, tabelas: [EVENTO, HISTORICO] }
+      - { de: lancamentos, para: aplicativo, texto: Devolve a despesa salva, tipo: volta }
+      - { de: sincronizacao, para: outro, texto: Mostra a despesa nova, nota: Em até 5 segundos., tipo: evento }
+    se:
+      - [Faltar um dado ou o valor for zero?, O aplicativo mostra o que corrigir. Nada é salvo., RF-01]
+      - [A despesa ainda não foi paga?, "Ela fica como `PENDENTE` e o saldo não muda. O desconto acontece quando for marcada como paga.", RF-05]
+      - [A internet cair no meio?, O aplicativo envia de novo com o mesmo código. A despesa não repete., RNF-02]
+      - [Der erro na hora do saldo?, A despesa também não é salva. Nada fica pela metade., RNF-05]
+      - [Os dois mudarem a mesma despesa?, "O `NUMERO_VERSAO` mostra que ela já mudou. O sistema avisa antes de substituir.", RNF-02]
+      - [A despesa for dividida?, "A parte de cada um vai para a tabela `DIVISAO`.", RF-02]
+
+  - id: fluxos-cartao
+    aba: Cartão
+    titulo: Comprar parcelado no cartão
+    resumo: Uma compra em 3 vezes. O cartão pode ser de uma pessoa e a compra, da outra.
+    requisitos: [RF-01, RF-02, RF-04]
+    quem: [administrador, aplicativo, lancamentos, cartoes, sincronizacao, outro]
+    passos:
+      - { de: administrador, para: aplicativo, texto: Preenche a compra, nota: "Escolhe o cartão, as parcelas e quem paga." }
+      - { de: aplicativo, para: lancamentos, texto: Envia a compra }
+      - junto: Salva tudo ou não salva nada
+        passos:
+          - { em: lancamentos, texto: Cria uma despesa para cada parcela, nota: As parcelas somam o valor exato da compra., tabelas: [RECORRENCIA, LANCAMENTO] }
+          - { de: lancamentos, para: cartoes, texto: Põe cada parcela na fatura }
+          - { em: cartoes, texto: Acha a fatura de cada mês e soma, nota: Guarda também de quem é a compra., tabelas: [FATURA, ITEM_FATURA] }
+          - { de: lancamentos, para: sincronizacao, texto: Avisa que mudou, tipo: evento, tabelas: [EVENTO, HISTORICO] }
+      - { de: lancamentos, para: aplicativo, texto: Devolve a compra salva, tipo: volta }
+      - { de: sincronizacao, para: outro, texto: Mostra a compra nova, tipo: evento }
+    se:
+      - [O cartão for da outra pessoa?, "A compra aparece na fatura do cartão, mas conta só nos gastos de quem paga.", RF-02]
+      - [A fatura do mês já tiver fechado?, A primeira parcela entra na fatura seguinte., RF-04]
+      - [O saldo da conta muda?, "Não. Ele só muda quando a fatura é paga.", RF-03]
+      - [A compra já estiver na parcela 3 de 12?, O sistema cria só as parcelas que faltam., RF-01]
+
+  - id: fluxos-fatura
+    aba: Fatura
+    titulo: Pagar a fatura e acertar entre os dois
+    resumo: A fatura sai da conta e o sistema mostra quanto uma pessoa passa para a outra.
+    requisitos: [RF-02, RF-03, RF-04, RF-05]
+    quem: [administrador, aplicativo, cartoes, contas, lancamentos, acertos]
+    passos:
+      - { de: administrador, para: aplicativo, texto: Escolhe a conta e paga a fatura }
+      - { de: aplicativo, para: cartoes, texto: Pede o pagamento }
+      - junto: Salva tudo ou não salva nada
+        passos:
+          - { em: cartoes, texto: Confere o total e marca como paga, nota: O total é a soma dos itens., tabelas: [FATURA] }
+          - { de: cartoes, para: contas, texto: Pede o desconto }
+          - { em: contas, texto: Desconta do saldo, tabelas: [MOVIMENTO_CONTA, CONTA] }
+          - { de: cartoes, para: lancamentos, texto: Avisa que foi paga, tipo: evento }
+          - { em: lancamentos, texto: Marca as compras como pagas, tabelas: [LANCAMENTO] }
+      - { de: cartoes, para: aplicativo, texto: Devolve a fatura paga, tipo: volta }
+      - { de: aplicativo, para: acertos, texto: Pergunta quanto passar }
+      - { de: acertos, para: cartoes, texto: Lê a parte de cada um }
+      - { em: acertos, texto: Calcula e guarda o acerto, tabelas: [ACERTO] }
+      - { de: acertos, para: aplicativo, texto: Mostra quem passa e quanto, tipo: volta }
+    se:
+      - [Tudo na fatura for de uma pessoa só?, "Se for a dona do cartão, não existe acerto.", RF-02]
+      - [O valor já tiver sido passado?, "Um toque marca o acerto como `FEITO`. Isso não muda o saldo. Para mudar, é só lançar uma transferência.", RF-02]
+      - [For uma conta única?, "O fluxo termina no pagamento, sem o acerto.", RF-12]
+      - [Pagarem a fatura nos dois celulares?, "O segundo pagamento é recusado, porque ela já está `PAGA`.", RNF-02]
+
+  - id: fluxos-emprestimo
+    aba: Empréstimo
+    titulo: Pagar uma parcela do empréstimo
+    resumo: O valor sai do saldo e a dívida diminui.
+    requisitos: [RF-03, RF-05, RF-06]
+    quem: [administrador, aplicativo, lancamentos, contas, emprestimos, sincronizacao, outro]
+    passos:
+      - { de: administrador, para: aplicativo, texto: Marca a parcela como paga }
+      - { de: aplicativo, para: lancamentos, texto: Envia o pagamento }
+      - junto: Salva tudo ou não salva nada
+        passos:
+          - { em: lancamentos, texto: Marca a despesa como paga, nota: A parcela já era uma despesa do mês., tabelas: [LANCAMENTO] }
+          - { de: lancamentos, para: contas, texto: Pede o desconto }
+          - { em: contas, texto: Desconta do saldo, tabelas: [MOVIMENTO_CONTA, CONTA] }
+          - { de: lancamentos, para: emprestimos, texto: Avisa que foi paga, tipo: evento }
+          - { em: emprestimos, texto: Diminui a dívida, nota: "Só a parte que abate. Os juros, não.", tabelas: [PARCELA_EMPRESTIMO, EMPRESTIMO] }
+          - { de: lancamentos, para: sincronizacao, texto: Avisa que mudou, tipo: evento, tabelas: [EVENTO, HISTORICO] }
+      - { de: lancamentos, para: aplicativo, texto: Devolve a parcela paga, tipo: volta }
+      - { de: sincronizacao, para: outro, texto: Mostra a dívida menor, tipo: evento }
+    se:
+      - [Quiser pagar um valor extra?, "Vai para a tabela `AMORTIZACAO`. A pessoa escolhe entre terminar antes ou diminuir a parcela.", RF-06]
+      - [Quiser quitar tudo?, "O sistema mostra quanto falta, registra o desconto e marca como `QUITADO`.", RF-06]
+      - [For a última parcela?, "O empréstimo também passa para `QUITADO`.", RF-06]
+      - [Marcar como paga sem querer?, O pagamento é desfeito. O valor volta para o saldo e para a dívida., RF-05]
+
+  - id: fluxos-guardar
+    aba: Guardar dinheiro
+    titulo: Guardar dinheiro
+    resumo: O valor sai do saldo na hora, mas não conta como despesa.
+    requisitos: [RF-03, RF-10]
+    quem: [administrador, aplicativo, reservas, contas, sincronizacao, outro]
+    passos:
+      - { de: administrador, para: aplicativo, texto: Escolhe a conta e o valor }
+      - { de: aplicativo, para: reservas, texto: Envia o valor para guardar }
+      - junto: Salva tudo ou não salva nada
+        passos:
+          - { em: reservas, texto: Soma no dinheiro guardado, nota: Guarda também de quem é o valor., tabelas: [MOVIMENTO_RESERVA, RESERVA] }
+          - { de: reservas, para: contas, texto: Pede o desconto }
+          - { em: contas, texto: Desconta do saldo, tabelas: [MOVIMENTO_CONTA, CONTA] }
+          - { de: reservas, para: sincronizacao, texto: Avisa que mudou, tipo: evento, tabelas: [EVENTO, HISTORICO] }
+      - { de: reservas, para: aplicativo, texto: Devolve o novo total guardado, tipo: volta }
+      - { de: sincronizacao, para: outro, texto: Mostra o novo total, tipo: evento }
+    se:
+      - [Quiser retirar?, "É o mesmo caminho ao contrário. O valor sai do guardado e volta para o saldo.", RF-10]
+      - [Existir um objetivo?, O sistema mostra quanto falta e quanto guardar por mês., RF-10]
+      - [O dinheiro render?, "Todo mês o sistema calcula uma estimativa pelo CDI e guarda em `RENDIMENTO`.", RF-10]
+      - [Souber o rendimento de verdade?, O valor informado entra no lugar da estimativa., RF-10]
+
+  - id: fluxos-importar
+    aba: Importar
+    titulo: Importar um extrato
+    resumo: O arquivo do banco vira lançamentos, depois de uma revisão.
+    requisitos: [RF-13, RNF-01]
+    quem: [administrador, aplicativo, importacao, automacoes, lancamentos, contas]
+    passos:
+      - { de: administrador, para: aplicativo, texto: Escolhe o arquivo e a conta }
+      - { de: aplicativo, para: importacao, texto: Envia o arquivo }
+      - { de: importacao, para: automacoes, texto: Pede a leitura }
+      - { de: automacoes, para: importacao, texto: Devolve as linhas, tipo: volta }
+      - { em: importacao, texto: Guarda as linhas e marca as repetidas, nota: Nenhum lançamento foi criado ainda., tabelas: [IMPORTACAO, LINHA_IMPORTADA] }
+      - { de: importacao, para: aplicativo, texto: Mostra para revisão, tipo: volta }
+      - { de: administrador, para: aplicativo, texto: Confere e confirma }
+      - { de: aplicativo, para: importacao, texto: Manda salvar }
+      - junto: Salva tudo ou não salva nada
+        passos:
+          - { de: importacao, para: lancamentos, texto: Salva o que foi revisado }
+          - { em: lancamentos, texto: Cria os lançamentos, nota: Cada um guarda de qual arquivo veio., tabelas: [LANCAMENTO] }
+          - { de: lancamentos, para: contas, texto: Soma ou desconta }
+          - { em: contas, texto: Atualiza o saldo, tabelas: [MOVIMENTO_CONTA, CONTA] }
+      - { de: importacao, para: aplicativo, texto: Mostra quantos foram salvos, tipo: volta }
+    se:
+      - [Um lançamento já existir?, "A linha aparece como `REPETIDA`. A pessoa decide se salva ou não.", RF-13]
+      - [O arquivo não puder ser lido?, O aplicativo avisa e nada é salvo., RF-13]
+      - [Sair no meio da revisão?, As linhas ficam guardadas para continuar depois., RF-13]
+      - [A leitura de extratos parar?, O resto do sistema continua funcionando., RNF-01]
+
+  - id: fluxos-entrar
+    aba: Entrar
+    titulo: Entrar e escolher quem está usando
+    resumo: Um login para os dois. Cada pessoa vê primeiro o que é dela.
+    requisitos: [RF-02, RF-11, RF-12, RNF-06]
+    quem: [administrador, aplicativo, acesso, painel, lancamentos, contas]
+    passos:
+      - { de: administrador, para: aplicativo, texto: Digita o login e a senha }
+      - { de: aplicativo, para: acesso, texto: Pede para entrar }
+      - { em: acesso, texto: Confere a senha e guarda o aparelho, tabelas: [USUARIO, DISPOSITIVO] }
+      - { de: acesso, para: aplicativo, texto: Libera e entrega as pessoas, tipo: volta, tabelas: [PESSOA] }
+      - { de: aplicativo, para: administrador, texto: Pergunta quem está usando, tipo: volta }
+      - { de: administrador, para: aplicativo, texto: Toca no próprio nome }
+      - { de: aplicativo, para: painel, texto: Pede os números dessa pessoa }
+      - { de: painel, para: lancamentos, texto: Lê receitas e despesas }
+      - { de: painel, para: contas, texto: Lê os saldos }
+      - { de: painel, para: aplicativo, texto: Mostra o que é dessa pessoa, tipo: volta, nota: Com um botão para mostrar tudo. }
+    se:
+      - [Errar a senha 5 vezes?, O acesso fica bloqueado por um tempo., RNF-06]
+      - [For uma conta única?, "O sistema não pergunta quem é. Vai direto para o painel.", RF-12]
+      - [O login já estiver aberto no aparelho?, O sistema pula a senha e só pergunta quem está usando., RF-02]
+      - [A conta ou o cartão tiver senha extra?, "Ela é pedida antes de mostrar. Fica na tabela `PROTECAO`.", RF-12]
+      - [Perder um aparelho?, Dá para desconectar por outro aparelho. Ele para de funcionar na hora., RF-12]
