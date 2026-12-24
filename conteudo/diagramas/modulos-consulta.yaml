@@ -1,0 +1,29 @@
+area: modulos
+nivel: 3
+ordem: 2
+aba: Consultas
+titulo: Módulos de consulta
+resumo: Só leem os módulos do dinheiro. Não mudam nenhum saldo.
+grupo: Servidor
+grupoTipo: Contêiner
+
+pecas:
+  - { modulo: painel, lugar: [1, 1], largo: 5 }
+  - { modulo: planejamento, lugar: [2, 2] }
+  - { modulo: previsao, lugar: [3, 3], largo: 3 }
+  - { modulo: lancamentos, lugar: [3, 2] }
+  - { modulo: cartoes, lugar: [4, 2] }
+  - { modulo: contas, lugar: [5, 2] }
+  - { modulo: reservas, lugar: [1, 2] }
+
+ligacoes:
+  - { de: painel, para: planejamento, texto: Lê os limites }
+  - { de: painel, para: previsao, texto: Lê a previsão }
+  - { de: planejamento, para: lancamentos, texto: Lê os gastos do mês }
+  - { de: previsao, para: lancamentos, texto: Lê o que falta pagar }
+  - { de: previsao, para: cartoes, texto: Lê as próximas faturas }
+  - { de: previsao, para: contas, texto: Lê o saldo atual }
+  - { de: painel, para: lancamentos, texto: Lê receitas e despesas }
+  - { de: painel, para: cartoes, texto: Lê as faturas }
+  - { de: painel, para: contas, texto: Lê os saldos }
+  - { de: painel, para: reservas, texto: Lê o que foi guardado }

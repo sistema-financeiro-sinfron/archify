@@ -32,6 +32,7 @@ pecas:
     lugar: [3, 1]
     dentro: true
     nome: Servidor
+    abre: modulos
     tecnologia: Java 25, Spring Boot 4.2
     texto: Cuida das regras de dinheiro, do login e da segurança.
     faz:

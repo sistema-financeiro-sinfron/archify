@@ -17,9 +17,9 @@ areas:
     nivel: 3
     icone: modulo
     nome: Módulos
-    situacao: depois
-    texto: Os componentes que existem dentro do servidor.
-    mostra: [Os módulos dentro do servidor, O limite entre eles, Qual módulo pode chamar qual]
+    situacao: pronto
+    texto: As partes de dentro do servidor e quem chama quem.
+  - { id: codigo, grupo: Visões, icone: codigo, nome: Jeito de programar, situacao: pronto, texto: "As pastas do código, com DDD, TDD e BDD." }
   - id: banco
     grupo: Visões
     icone: dados

@@ -21,10 +21,21 @@ Cada mudança na `main` monta o site e coloca a versão nova no ar.
 | --- | --- |
 | Mudar um texto, uma peça ou uma ligação | Editar o arquivo em `conteudo/` |
 | Criar um diagrama | Criar `conteudo/diagramas/nome.yaml` e marcar a área como `pronto` em `conteudo/site.yaml` |
+| Mudar ou criar um módulo do servidor | Editar `conteudo/modulos.yaml` e colocar o módulo em um dos diagramas `modulos*.yaml` |
+| Mudar o jeito de programar | Editar `conteudo/paginas/codigo.yaml` |
 | Trocar uma tecnologia | Editar `conteudo/tecnologias.yaml` |
 | Mudar cores, letras e cantos | Editar `src/tokens.css` |
 
-As peças e as setas são posicionadas sozinhas. Para escolher o lugar, use `lugar: [coluna, linha]` em todas as peças do diagrama. Se uma ligação citar uma peça que não existe, a montagem para e mostra o erro.
+As peças e as setas são posicionadas sozinhas. Para escolher o lugar, use `lugar: [coluna, linha]` em todas as peças do diagrama. Com `largo: 3` ou `alto: 2`, a peça ocupa mais de uma coluna ou linha.
+
+Para dividir um nível em abas, crie um arquivo para cada aba, com a mesma `area` e com `aba` e `ordem`.
+
+A montagem para e mostra o erro quando:
+
+- uma ligação cita uma peça que não existe;
+- um requisito funcional não está em nenhum módulo;
+- um módulo não aparece em nenhum desenho;
+- dois módulos dependem um do outro em círculo.
 
 ## Tipos de peça
 
@@ -35,6 +46,7 @@ As peças e as setas são posicionadas sozinhas. Para escolher o lugar, use `lug
 | `externo` | Sistema externo | Cartão cinza tracejado |
 | `conteiner` | Contêiner | Cartão branco com ícone |
 | `dados` | Contêiner que guarda dados | Cilindro |
+| `componente` | Componente (um módulo) | Cartão branco, verde se for hexagonal e azul se for em camadas |
 
 ## Pastas
 

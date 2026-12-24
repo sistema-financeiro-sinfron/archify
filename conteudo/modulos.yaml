@@ -1,0 +1,128 @@
+# Os módulos do servidor. Cada um vira uma pasta no código.
+# estrutura: hexagonal (tem regra de dinheiro) ou em camadas (cadastro, consulta e apoio)
+lancamentos:
+  icone: lancamento
+  nome: Lançamentos
+  estrutura: hexagonal
+  texto: Registra tudo o que entra e tudo o que sai.
+  faz:
+    - Cria receitas e despesas únicas, fixas, parceladas e repetidas.
+    - Marca como pago ou recebido e mostra o que está pendente ou atrasado.
+    - Guarda de quem é cada despesa e divide o valor quando for preciso.
+  requisitos: [RF-01, RF-02, RF-05]
+contas:
+  icone: banco
+  nome: Contas
+  estrutura: hexagonal
+  texto: Cuida do saldo de cada conta e da carteira.
+  faz:
+    - Soma o que entra e desconta o que sai, centavo por centavo.
+    - Faz transferências e ajustes de saldo.
+    - É o único módulo que muda um saldo.
+  requisitos: [RF-03, RNF-05]
+cartoes:
+  icone: cartao
+  nome: Cartões
+  estrutura: hexagonal
+  texto: Cuida do limite, das faturas e das parcelas.
+  faz:
+    - Coloca cada compra e cada parcela na fatura do mês certo.
+    - Separa quanto da fatura é de cada pessoa.
+    - Ao pagar a fatura, pede para Contas descontar o saldo.
+  requisitos: [RF-04, RNF-05]
+emprestimos:
+  icone: emprestimo
+  nome: Empréstimos
+  estrutura: hexagonal
+  texto: Calcula juros, parcelas e quanto falta pagar.
+  faz:
+    - Cria as parcelas de cada mês como despesas.
+    - Diminui a dívida quando uma parcela é paga.
+    - Calcula amortização e quitação antes do prazo.
+  requisitos: [RF-06, RNF-05]
+reservas:
+  icone: reserva
+  nome: Reservas
+  estrutura: hexagonal
+  texto: Cuida do dinheiro guardado, do rendimento e dos objetivos.
+  faz:
+    - Guarda e retira dinheiro sem contar como despesa.
+    - Estima o rendimento e troca pelo valor real quando for informado.
+    - Mostra quanto falta para cada objetivo.
+  requisitos: [RF-10, RNF-05]
+acertos:
+  icone: acerto
+  nome: Acertos
+  estrutura: hexagonal
+  texto: Calcula quanto uma pessoa passa para a outra.
+  faz:
+    - Usa a parte de cada pessoa na fatura.
+    - Marca o acerto como feito.
+    - Só aparece em conta de casal.
+  requisitos: [RF-02]
+previsao:
+  icone: previsao
+  nome: Previsão
+  estrutura: hexagonal
+  texto: Calcula os próximos 12 meses.
+  faz:
+    - Mostra o saldo previsto mês a mês.
+    - Calcula quanto ainda dá para gastar.
+    - Simula uma compra sem lançar nada.
+  requisitos: [RF-09, RNF-04]
+planejamento:
+  icone: meta
+  nome: Planejamento
+  estrutura: em camadas
+  texto: Guarda o limite de gasto de cada categoria.
+  faz:
+    - Compara o que foi planejado com o que já foi gasto.
+    - Copia o planejamento do mês anterior.
+  requisitos: [RF-08]
+painel:
+  icone: grafico
+  nome: Painel
+  estrutura: em camadas
+  texto: Junta os números para os gráficos.
+  faz:
+    - Só lê os outros módulos. Não muda nenhum dado.
+    - Mostra os números de uma pessoa ou dos dois.
+  requisitos: [RF-11, RNF-04]
+categorias:
+  icone: etiqueta
+  nome: Categorias
+  estrutura: em camadas
+  texto: Guarda categorias, etiquetas e projetos.
+  faz:
+    - Cadastra categorias, subcategorias e etiquetas.
+    - Junta os gastos de um projeto, como o de um apartamento.
+  requisitos: [RF-07]
+acesso:
+  icone: cadeado
+  nome: Acesso
+  estrutura: em camadas
+  texto: Cuida do login, da família e das pessoas.
+  faz:
+    - Confere a senha e controla os aparelhos conectados.
+    - Diz qual é a família e quem está usando.
+    - Todos os outros módulos dependem dele para separar os dados.
+  requisitos: [RF-12, RF-02, RNF-06]
+importacao:
+  icone: arquivo
+  nome: Importação
+  estrutura: em camadas
+  texto: Traz e leva dados em planilhas e extratos.
+  faz:
+    - Mostra tudo para revisão antes de salvar.
+    - Mostra os lançamentos que já existem.
+    - Exporta todos os dados para uma planilha.
+  requisitos: [RF-13]
+sincronizacao:
+  icone: sincronia
+  nome: Sincronização
+  estrutura: em camadas
+  texto: Avisa os aparelhos quando algo muda.
+  faz:
+    - Escuta as mudanças de todos os módulos.
+    - Atualiza os outros aparelhos em até 5 segundos.
+  requisitos: [RNF-02]

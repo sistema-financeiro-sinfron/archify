@@ -15,5 +15,6 @@
   --seta:#8f9bad;
   /* forma */
   --raio:18px; --raio-p:11px; --calma:.22s cubic-bezier(.3,.7,.3,1);
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   --letra:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
 }

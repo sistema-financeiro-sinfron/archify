@@ -1,0 +1,42 @@
+area: modulos
+nivel: 3
+ordem: 3
+aba: Apoio
+titulo: Módulos de apoio
+resumo: Servem a todos os módulos. Lançamentos aparece aqui como exemplo.
+grupo: Servidor
+grupoTipo: Contêiner
+
+pecas:
+  - id: aplicativo
+    tipo: conteiner
+    icone: aplicativo
+    lugar: [1, 1]
+    alto: 2
+    nome: Aplicativo
+    tecnologia: Angular 22, PWA
+    texto: Mostra as telas no celular e no computador.
+    requisitos: [RNF-10]
+  - { modulo: acesso, lugar: [2, 1] }
+  - { modulo: categorias, lugar: [4, 1] }
+  - { modulo: lancamentos, lugar: [3, 1], alto: 2 }
+  - { modulo: sincronizacao, lugar: [2, 2] }
+  - { modulo: importacao, lugar: [4, 2] }
+  - id: automacoes
+    tipo: conteiner
+    icone: engrenagem
+    lugar: [4, 3]
+    nome: Automações
+    tecnologia: Python
+    texto: Lê extratos e faz a cópia de segurança.
+    requisitos: [RF-13, RNF-08]
+
+ligacoes:
+  - { de: aplicativo, para: acesso, texto: Entra com o login, detalhe: HTTPS/JSON }
+  - { de: lancamentos, para: acesso, texto: Pede família e pessoa }
+  - { de: lancamentos, para: categorias, texto: Usa a categoria }
+  - { de: lancamentos, para: sincronizacao, texto: Diz que mudou, tipo: evento }
+  - { de: sincronizacao, para: aplicativo, texto: Atualiza os aparelhos, detalhe: SSE, tipo: evento }
+  - { de: importacao, para: lancamentos, texto: Salva o que foi revisado }
+  - { de: importacao, para: automacoes, texto: Envia o extrato, detalhe: REST/JSON }
+  - { de: automacoes, para: importacao, texto: Devolve os dados, detalhe: REST/JSON }

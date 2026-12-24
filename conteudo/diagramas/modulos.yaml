@@ -1,0 +1,25 @@
+nivel: 3
+ordem: 1
+aba: Dinheiro
+titulo: Módulos do dinheiro
+resumo: Onde ficam as regras de dinheiro do servidor. Só Contas muda um saldo.
+grupo: Servidor
+grupoTipo: Contêiner
+
+# As peças com "modulo" vêm de conteudo/modulos.yaml
+pecas:
+  - { modulo: emprestimos, lugar: [1, 1] }
+  - { modulo: lancamentos, lugar: [2, 1] }
+  - { modulo: cartoes, lugar: [3, 1] }
+  - { modulo: acertos, lugar: [4, 1] }
+  - { modulo: reservas, lugar: [1, 2] }
+  - { modulo: contas, lugar: [2, 2] }
+
+ligacoes:
+  - { de: emprestimos, para: lancamentos, texto: Cria as parcelas }
+  - { de: lancamentos, para: emprestimos, texto: Diz que foi paga, tipo: evento }
+  - { de: lancamentos, para: cartoes, texto: Põe na fatura }
+  - { de: acertos, para: cartoes, texto: Lê a fatura de cada um }
+  - { de: lancamentos, para: contas, texto: Soma ou desconta }
+  - { de: cartoes, para: contas, texto: Paga a fatura }
+  - { de: reservas, para: contas, texto: Guarda e retira }

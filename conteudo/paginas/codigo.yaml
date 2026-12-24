@@ -1,0 +1,139 @@
+titulo: Jeito de programar
+resumo: Como as pastas do servidor são organizadas e como cada função nasce, da regra ao código.
+
+partes:
+  - nome: As pastas do servidor
+    busca: Uma pasta para cada módulo
+    blocos:
+      - texto: Cada módulo do nível 3 é uma pasta. Quem abre o projeto encontra os assuntos do sistema, e não uma pilha de telas e tabelas misturadas.
+      - arvore: |
+          br.com.sinfron/
+            SinfronApplication.java Liga o sistema
+            compartilhado/ O que todos usam, como o tipo Dinheiro
+            lancamentos/ Regra de dinheiro
+            contas/ Regra de dinheiro
+            cartoes/ Regra de dinheiro
+            emprestimos/ Regra de dinheiro
+            reservas/ Regra de dinheiro
+            acertos/ Regra de dinheiro
+            previsao/ Regra de dinheiro
+            planejamento/ Camadas simples
+            painel/ Camadas simples
+            categorias/ Camadas simples
+            acesso/ Camadas simples
+            importacao/ Camadas simples
+            sincronizacao/ Camadas simples
+
+  - nome: Dentro de um módulo de dinheiro
+    busca: Arquitetura hexagonal
+    blocos:
+      - texto: A regra fica no centro e não conhece banco, tela nem Spring. Por isso, dá para testar uma conta de dinheiro sozinha, em milésimos de segundo.
+      - figura: hexagono
+      - arvore: |
+          lancamentos/
+            Lancamentos.java A porta de entrada, a única que os outros módulos chamam
+            LancamentoPago.java O aviso de que algo foi pago
+            dominio/ A regra, como Lancamento, Parcela e Repeticao
+            aplicacao/ Os casos de uso, como RegistrarDespesa e MarcarComoPago
+            adaptadores/
+              web/ Recebe os pedidos do aplicativo
+              banco/ Lê e grava no MySQL
+
+  - nome: Dentro de um módulo simples
+    busca: Camadas simples nos cadastros
+    blocos:
+      - texto: Cadastro não tem conta difícil. Quatro arquivos resolvem, sem subpastas.
+      - arvore: |
+          categorias/
+            CategoriaController.java Recebe o pedido
+            CategoriaService.java Confere e decide
+            CategoriaRepository.java Lê e grava no banco
+            Categoria.java Os dados de uma categoria
+
+  - nome: DDD, os nomes do negócio no código
+    busca: Entidade, objeto de valor, evento e repositório
+    blocos:
+      - texto: O código usa as mesmas palavras dos requisitos. Se o requisito diz "fatura", a classe se chama `Fatura`.
+      - tabela:
+          colunas: [Conceito, O que é, No Sinfron]
+          linhas:
+            - [Módulo, Um assunto com limite claro, "`lancamentos`, `cartoes`, `emprestimos`"]
+            - [Entidade, Algo que tem identidade e muda com o tempo, "`Lancamento`, `Fatura`, `Emprestimo`"]
+            - [Objeto de valor, Um valor que não muda depois de criado, "`Dinheiro`, `Parcela`"]
+            - [Agregado, Um grupo que é salvo junto ou não é salvo, "`Fatura` com os seus itens"]
+            - [Repositório, Quem busca e guarda uma entidade, "`Faturas`"]
+            - [Evento, Algo que já aconteceu, "`LancamentoPago`, `FaturaPaga`"]
+
+  - nome: BDD, a regra escrita antes
+    busca: Dado, Quando, Então
+    blocos:
+      - texto: Cada história ganha exemplos em português antes do código. Eles dizem quando a função está pronta.
+      - arquivo: Compra no cartão da outra pessoa (RF-02 e RF-04)
+        codigo: |
+          Cenário: compra parcelada no cartão da outra pessoa
+            Dado que o cartão é da Pessoa B
+            Quando a Pessoa A compra R$ 120,00 em 3 vezes nesse cartão
+            Então cada uma das 3 próximas faturas recebe R$ 40,00
+            E a despesa conta só para a Pessoa A
+
+  - nome: TDD, o teste vem primeiro
+    busca: Teste, código e melhoria
+    blocos:
+      - texto: Nas regras de dinheiro, o teste é escrito antes. Nos cadastros e nas telas simples, ele vem depois.
+      - passos:
+          - [Escrever o teste, "Ele falha, porque o código ainda não existe."]
+          - [Escrever o código mais simples, O teste passa.]
+          - [Melhorar o código, O teste continua passando e mostra que nada quebrou.]
+      - texto: "Exemplo: R$ 100,00 em 3 vezes não dá uma conta exata. O teste garante que nenhum centavo some."
+      - arquivo: DinheiroTest.java
+        codigo: |
+          @Test
+          void asParcelasSomamOValorTotal() {
+              var parcelas = Dinheiro.de("100.00").dividirEm(3);
+
+              assertEquals(List.of(
+                  Dinheiro.de("33.34"),
+                  Dinheiro.de("33.33"),
+                  Dinheiro.de("33.33")), parcelas);
+          }
+      - arquivo: Dinheiro.java
+        codigo: |
+          public List<Dinheiro> dividirEm(int partes) {
+              long centavos = valor.unscaledValue().longValueExact();
+              long parte = centavos / partes;
+              long sobra = centavos % partes;
+              return IntStream.range(0, partes)
+                  .mapToObj(i -> emCentavos(i < sobra ? parte + 1 : parte))
+                  .toList();
+          }
+
+  - nome: As regras entre os módulos
+    busca: Spring Modulith e limites
+    blocos:
+      - lista:
+          - Um módulo só chama a porta de entrada do outro. As pastas de dentro são fechadas.
+          - Cada módulo grava só nas próprias tabelas.
+          - Dois módulos nunca dependem um do outro em círculo.
+          - Só `contas` muda um saldo.
+          - O que mexe em dinheiro é salvo tudo junto. Se uma parte falhar, nada é salvo.
+          - Toda busca filtra pela família.
+      - texto: O limite entre as pastas e o círculo são vigiados por um teste. Se alguém quebrar uma dessas duas regras, o GitHub barra a mudança.
+      - arquivo: ModulosTest.java
+        codigo: |
+          @Test
+          void osModulosRespeitamOsLimites() {
+              ApplicationModules.of(SinfronApplication.class).verify();
+          }
+
+  - nome: O caminho de uma função nova
+    busca: Passo a passo do requisito à main
+    blocos:
+      - passos:
+          - [Escolher a história, "Ela vem de um requisito, como o RF-01."]
+          - [Escrever os exemplos, "Dado, Quando, Então."]
+          - [Escrever o teste da regra, "Ele falha."]
+          - [Programar a regra, "Na pasta `dominio`, até o teste passar."]
+          - [Criar o caso de uso, "Na pasta `aplicacao`. Ele junta a regra, o saldo e o aviso."]
+          - [Ligar ao mundo de fora, "A tabela nova com Flyway, o banco e a API."]
+          - [Testar com um MySQL de verdade, "O Testcontainers liga um banco só para o teste."]
+          - [Abrir o pull request, "Os testes rodam no GitHub, a mudança é revisada e só então entra na `main`."]

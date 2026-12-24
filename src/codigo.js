@@ -20,11 +20,14 @@ const LEGENDA = [
   ['<circle cx="17" cy="6" r="5.500" fill="#475569"/><path d="M4 26v-7a8 8 0 0 1 8-7h10a8 8 0 0 1 8 7v7z" fill="#fff" stroke="#475569"/>', 'Pessoa'],
   ['<rect x="1" y="3" width="32" height="20" rx="5" fill="#2152e5"/>', 'Sistema de software'],
   ['<rect x="1" y="3" width="32" height="20" rx="5" fill="#fff" stroke="#c3c9d4"/><rect x="5" y="8" width="10" height="10" rx="3" fill="#2152e5"/>', 'Contêiner'],
-  ['<rect x="1" y="3" width="32" height="20" rx="5" fill="#fff" stroke="#c3c9d4"/><rect x="5" y="8" width="10" height="10" rx="3" fill="#0b7a58"/>', 'Contêiner principal'],
+  ['<rect x="1" y="3" width="32" height="20" rx="5" fill="#fff" stroke="#c3c9d4"/><rect x="5" y="8" width="10" height="10" rx="3" fill="#0b7a58"/>', 'Contêiner principal', 2],
+  ['<rect x="1" y="3" width="32" height="20" rx="5" fill="#fff" stroke="#c3c9d4"/><rect x="5" y="8" width="10" height="10" rx="3" fill="#0b7a58"/>', 'Módulo com regra de dinheiro (hexagonal)', 3],
+  ['<rect x="1" y="3" width="32" height="20" rx="5" fill="#fff" stroke="#c3c9d4"/><rect x="5" y="8" width="10" height="10" rx="3" fill="#2152e5"/>', 'Módulo em camadas', 3],
   ['<path d="M5 6v14c0 5 24 5 24 0V6" fill="#fff" stroke="#a85a06"/><ellipse cx="17" cy="6" rx="12" ry="4" fill="#fcefdc" stroke="#a85a06"/>', 'Banco de dados ou arquivos'],
   ['<rect x="1" y="3" width="32" height="20" rx="5" fill="#f0f1f4" stroke="#8b93a3" stroke-dasharray="4 3"/>', 'Sistema externo'],
   ['<path d="M1 13h27" stroke="#7b8799" stroke-width="2"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>', 'Relação, no sentido da seta'],
-  ['<path d="M1 13h27" stroke="#7b8799" stroke-width="2" stroke-dasharray="4 4"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>', 'Tempo real (SSE) ou futuro'],
+  ['<path d="M1 13h27" stroke="#7b8799" stroke-width="2" stroke-dasharray="4 4"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>', 'Tempo real (SSE) ou futuro', 2],
+  ['<path d="M1 13h27" stroke="#7b8799" stroke-width="2" stroke-dasharray="4 4"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>', 'Evento ou tempo real', 3],
 ];
 
 /* Caminho com cantos arredondados */
@@ -95,10 +98,10 @@ function inicio() {
 
 /* ---------- Diagramas ---------- */
 function diagrama(id) {
-  const d = D.diagramas[id], peca = k => d.pecas.find(p => p.id === k);
+  const d = D.diagramas[id], irmaos = Object.entries(D.diagramas).filter(([, o]) => o.area === d.area), peca = k => d.pecas.find(p => p.id === k);
   tela.innerHTML = `<div class="mesa grade-pontos"><div class="quadro"><div class="palco"></div></div>
-    <div class="titulo"><p>C4 Model, nível ${d.nivel}</p><h1>${seg(d.titulo)}</h1><p>${seg(d.resumo)}</p></div>
-    <details class="legenda vidro"${innerWidth > 1100 && innerHeight > 860 ? ' open' : ''}><ul>${LEGENDA.map(([s, t]) => `<li><svg viewBox="0 0 34 26" fill="none" aria-hidden="true">${s}</svg>${t}</li>`).join('')}</ul><summary>Legenda do C4</summary></details>
+    <div class="titulo"><p>C4 Model, nível ${d.nivel}</p><div class="linha-titulo"><h1>${seg(d.titulo)}</h1>${irmaos.length > 1 ? `<div class="abas" role="group" aria-label="Partes deste nível">${irmaos.map(([k, o]) => `<a href="#${k}"${k === id ? ' aria-current="true"' : ''}>${seg(o.aba)}</a>`).join('')}</div>` : ''}</div><p>${seg(d.resumo)}</p></div>
+    <details class="legenda vidro"${innerWidth > 1100 && innerHeight > 860 ? ' open' : ''}><ul>${LEGENDA.filter(([, , n]) => !n || (n === 3) === (d.nivel === 3)).filter(([, t]) => d.nivel < 3 || !/^(Pessoa|Sistema|Banco)/.test(t)).map(([s, t]) => `<li><svg viewBox="0 0 34 26" fill="none" aria-hidden="true">${s}</svg>${t}</li>`).join('')}</ul><summary>Legenda do C4</summary></details>
     <div class="controles vidro"><button type="button" id="menos" aria-label="Diminuir">${icone('menos')}</button><output id="zoom"></output><button type="button" id="mais" aria-label="Aumentar">${icone('mais')}</button><button type="button" id="ajustar" aria-label="Mostrar tudo" title="Mostrar tudo">${icone('ajustar')}</button><button type="button" id="cheia" aria-label="Tela cheia" title="Tela cheia">${icone('cheia')}</button></div></div>`;
   const mesa = $('.mesa'), quadro = $('.quadro'), palco = $('.palco');
   let v, z = 1, x = 0, y = 0, fixa = null, mexeu = false;
@@ -116,7 +119,7 @@ function diagrama(id) {
     v = !estreita && cabe(d.deitado, r) >= cabe(d.emPe, r) * .8 ? d.deitado : estreita ? d.emPe : cabe(d.emPe, r) > cabe(d.deitado, r) ? d.emPe : d.deitado;
     const g = v.pos._grupo, cx = ([a, b, l, h]) => `left:${a}px;top:${b}px;width:${l}px;height:${h}px`;
     palco.style.width = v.l + 'px'; palco.style.height = v.a + 'px';
-    palco.innerHTML = (g ? `<div class="grupo" style="${cx(g)}">${seg(d.grupo)}<small>[Sistema de software]</small></div>` : '') +
+    palco.innerHTML = (g ? `<div class="grupo" style="${cx(g)}">${seg(d.grupo)}<small>[${seg(d.grupoTipo || 'Sistema de software')}]</small></div>` : '') +
       `<svg class="fios" width="${v.l}" height="${v.a}" aria-hidden="true"><defs>${[['seta', 'var(--seta)'], ['seta-viva', 'var(--sistema)']].map(([n, c]) => `<marker id="${n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .8L10 5L0 9.200z" style="fill:${c}"/></marker>`).join('')}</defs>
       ${d.ligacoes.map((l, n) => `<g data-l="${n}" class="${l.tipo || ''}"><path d="${caminho(v.linhas[n])}" marker-end="url(#seta)"/></g>`).join('')}</svg>` +
       d.ligacoes.map((l, n) => `<div class="pilula" data-l="${n}" style="${cx(v.nomes[n])}">${seg(l.texto)}${l.detalhe ? `<small>[${seg(l.detalhe)}]</small>` : ''}</div>`).join('') +
@@ -208,6 +211,47 @@ function tecnologias() {
   const e = escolher && $$('[data-t]').find(q => q.dataset.t === escolher); escolher = null;
   if (e) { e.classList.add('alvo'); e.scrollIntoView({ block: 'center' }); }
 }
+/* Páginas de texto: cada bloco de conteudo/paginas vira uma parte da tela */
+const rico = t => seg(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+const pinta = c => seg(c).replace(/(&#\d+;)|(\/\/.*|(?<=\s)#(?!\d).*)|\b(Funcionalidade|Cenário|Dado|Quando|Então|E|class|void|var|new|return|public|record|static|import|package|private|final|int|long)\b|(@\w+)/gm, (t, ent, com, pal, ano) => ent ? t : com ? `<i>${t}</i>` : pal ? `<b>${t}</b>` : `<u>${t}</u>`);
+const BLOCOS = {
+  texto: b => `<p class="corrido">${rico(b.texto)}</p>`,
+  tabela: b => `<div class="bloco rola"><table><thead><tr>${b.tabela.colunas.map(c => `<th>${seg(c)}</th>`).join('')}</tr></thead><tbody>${b.tabela.linhas.map(l => `<tr>${l.map((c, i) => `<td>${i ? rico(c) : `<b>${rico(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+  codigo: b => `<figure class="codigo${/\.java$/.test(b.arquivo) ? '' : ' exemplo'}"><figcaption>${seg(b.arquivo)}</figcaption><pre tabindex="0"><code>${pinta(b.codigo.trimEnd())}</code></pre></figure>`,
+  arvore: b => `<div class="bloco arvore">${b.arvore.trimEnd().split('\n').map(l => { const [, antes, nome, nota] = l.match(/^(\s*)(\S+)\s*(.*)$/); return `<p style="--n:${antes.length / 2}"${/\/$/.test(nome) ? '' : ' class="arq"'}>${icone(/\/$/.test(nome) ? 'pasta' : 'arquivinho')}<code>${seg(nome.replace(/\/$/, ''))}</code><span>${rico(nota)}</span></p>`; }).join('')}</div>`,
+  passos: b => `<ol class="etapas">${b.passos.map(([n, t]) => `<li><b>${seg(n)}</b><span>${rico(t)}</span></li>`).join('')}</ol>`,
+  lista: b => `<ul class="bloco vai">${b.lista.map(m => `<li>${icone('meta')}<span>${rico(m)}</span></li>`).join('')}</ul>`,
+  figura: b => `<div class="bloco cena grade-pontos">${FIGURAS[b.figura]()}</div>`,
+};
+const FIGURAS = {
+  hexagono: () => {
+    const caixa = (x, y, t, s, c) => `<g transform="translate(${x} ${y})"><rect width="196" height="82" rx="18" fill="#fff" stroke="${c}" stroke-opacity=".45" stroke-width="1.500"/><text x="98" y="36" text-anchor="middle" font-size="18" font-weight="650" fill="#1d1d1f">${t}</text><text x="98" y="59" text-anchor="middle" font-size="15" fill="#515157">${s}</text></g>`;
+    const seta = (d, m = 'fseta') => `<path d="${d}" fill="none" stroke="#7b8799" stroke-width="2" marker-end="url(#${m})"/>`;
+    const ponta = m => `<defs><marker id="${m}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .8L10 5L0 9.200z" fill="#7b8799"/></marker></defs>`;
+    const fala = 'role="img" aria-label="A regra de dinheiro fica no centro. Em volta ficam os casos de uso. Por fora ficam a API, o banco de dados e os outros módulos. As setas apontam para dentro."';
+    return `<svg class="larga" viewBox="0 0 960 380" ${fala}>${ponta('fseta')}
+    <path d="M382 14H578L690 190 578 366H382L270 190z" fill="#e9eefd" stroke="#2152e5" stroke-opacity=".4" stroke-width="1.500" stroke-linejoin="round"/>
+    <path d="M422 98H538L596 190 538 282H422L364 190z" fill="#0b7a58"/>
+    <text x="480" y="182" text-anchor="middle" fill="#fff" font-size="22" font-weight="700">dominio</text><text x="480" y="209" text-anchor="middle" fill="#dff5eb" font-size="16">A regra de dinheiro</text>
+    <text x="480" y="54" text-anchor="middle" fill="#1d3f9f" font-size="21" font-weight="700">aplicacao</text><text x="480" y="78" text-anchor="middle" fill="#33458a" font-size="16">Os casos de uso</text>
+    <text x="480" y="334" text-anchor="middle" fill="#33458a" font-size="16">Registrar despesa</text>
+    ${caixa(12, 88, 'adaptadores.web', 'Recebe o pedido', '#475569')}${caixa(12, 212, 'Outro módulo', 'Chama ou avisa', '#475569')}${caixa(752, 149, 'adaptadores.banco', 'Grava no MySQL', '#a85a06')}
+    ${seta('M208 129H303')}${seta('M208 253H305')}${seta('M752 190H694')}</svg>
+    <svg class="alta" viewBox="0 0 440 640" ${fala}>${ponta('fseta2')}
+    <path d="M122 136H318L430 312 318 488H122L10 312z" fill="#e9eefd" stroke="#2152e5" stroke-opacity=".4" stroke-width="1.500" stroke-linejoin="round"/>
+    <path d="M162 220H278L336 312 278 404H162L104 312z" fill="#0b7a58"/>
+    <text x="220" y="304" text-anchor="middle" fill="#fff" font-size="22" font-weight="700">dominio</text><text x="220" y="331" text-anchor="middle" fill="#dff5eb" font-size="16">A regra de dinheiro</text>
+    <text x="220" y="178" text-anchor="middle" fill="#1d3f9f" font-size="21" font-weight="700">aplicacao</text><text x="220" y="202" text-anchor="middle" fill="#33458a" font-size="16">Os casos de uso</text>
+    <text x="220" y="446" text-anchor="middle" fill="#33458a" font-size="16">Registrar despesa</text>
+    ${caixa(12, 8, 'adaptadores.web', 'Recebe o pedido', '#475569')}${caixa(232, 8, 'Outro módulo', 'Chama ou avisa', '#475569')}${caixa(122, 546, 'adaptadores.banco', 'Grava no MySQL', '#a85a06')}
+    ${seta('M150 90V133', 'fseta2')}${seta('M290 90V133', 'fseta2')}${seta('M220 546V491', 'fseta2')}</svg>`;
+  },
+};
+function pagina(p) {
+  tela.innerHTML = `<div class="pagina prosa"><h1>${seg(p.titulo)}</h1><p class="guia">${seg(p.resumo)}</p>${p.partes.map(q => `<section data-t="${seg(q.nome)}"><h2>${seg(q.nome)}</h2>${q.blocos.map(b => BLOCOS[Object.keys(b).find(k => BLOCOS[k])](b)).join('')}</section>`).join('')}</div>`;
+  const e = escolher && $$('[data-t]').find(q => q.dataset.t === escolher); escolher = null;
+  if (e) e.scrollIntoView();
+}
 function emBreve(a) {
   tela.innerHTML = `<div class="pagina"><h1>${seg(a.nome)}</h1><p class="guia">${seg(a.texto)} Esta parte ainda não começou.</p>
     <h2>O que vai aparecer aqui</h2><ul class="bloco vai">${a.mostra.map(m => `<li>${icone('mapa')}${seg(m)}</li>`).join('')}</ul><a class="botao" href="#conteineres">Ver os contêineres${icone('seta')}</a></div>`;
@@ -215,9 +259,10 @@ function emBreve(a) {
 
 /* ---------- Busca ---------- */
 const limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const indice = [
-  ...Object.entries(D.diagramas).flatMap(([a, d]) => d.pecas.map(p => ({ g: area(a).nome, a, k: p.id, n: p.nome, s: p.etiqueta, i: iconeDe(p), t: [p.nome, p.etiqueta, p.texto, ...(p.faz || []), ...(p.requisitos || []).flatMap(r => [r, p.requisitos.length > 6 ? '' : D.requisitos[r]])].join(' ') }))),
+const vistos = new Set(), indice = [
+  ...Object.entries(D.diagramas).flatMap(([a, d]) => d.pecas.filter(p => { const ja = vistos.has(d.area + p.id) || (p.tipo === 'conteiner' && d.nivel === 3); vistos.add(d.area + p.id); return !ja; }).map(p => ({ g: area(d.area).nome, a, k: p.id, n: p.nome, s: p.etiqueta, i: iconeDe(p), t: [p.nome, p.etiqueta, p.texto, ...(p.faz || []), ...(p.requisitos || []).flatMap(r => [r, p.requisitos.length > 6 ? '' : D.requisitos[r]])].join(' ') }))),
   ...D.tecnologias.grupos.flatMap(g => Object.entries(g.itens).map(([n, s]) => ({ g: 'Tecnologias', a: 'tecnologias', k: n, n, s: `${g.nome}, ${s}`, i: 'pilha', t: `${n} ${s} ${g.nome}` }))),
+  ...Object.entries(D.paginas).flatMap(([a, p]) => p.partes.map(q => ({ g: area(a).nome, a, k: q.nome, n: q.nome, s: q.busca, i: area(a).icone, t: q.nome + ' ' + q.busca + ' ' + JSON.stringify(q.blocos) }))),
   ...areas.map(a => ({ g: 'Áreas', a: a.id, k: '', n: a.nome, s: a.texto, i: a.icone, t: `${a.nome} ${a.texto}` })),
 ].map(i => ({ ...i, t: limpo(i.t) }));
 const busca = $('#busca'), termo = $('#termo'), achados = $('#achados'); let atual = 0;
@@ -248,9 +293,9 @@ $('#abrir-menu').onclick = () => { document.body.classList.add('aberto'); $('#ab
 $('#veu').onclick = fechaMenu; $('#busca-topo').onclick = $('#busca-lateral').onclick = abreBusca;
 function abre() {
   parar(); parar = () => {}; fechaMenu();
-  const a = area(location.hash.slice(1)), item = (id, ic, nome, fim, depois) => `<a href="#${id}" class="${depois ? 'depois' : ''}"${id === (a?.id || 'inicio') ? ' aria-current="page"' : ''}>${icone(ic)}${seg(nome)}${fim ? `<small>${fim}</small>` : ''}</a>`;
+  const alvo = location.hash.slice(1), a = area(D.diagramas[alvo]?.area || alvo), item = (id, ic, nome, fim, depois) => `<a href="#${id}" class="${depois ? 'depois' : ''}"${id === (a?.id || 'inicio') ? ' aria-current="page"' : ''}>${icone(ic)}${seg(nome)}${fim ? `<small>${fim}</small>` : ''}</a>`;
   $('#menu').innerHTML = item('inicio', 'inicio', 'Visão geral') + [...new Set(areas.map(q => q.grupo))].map(g => `<h2>${seg(g)}</h2>` + areas.filter(q => q.grupo === g).map(q => item(q.id, q.icone, q.nome, q.situacao === 'pronto' ? '' : 'Em breve', q.situacao !== 'pronto')).join('')).join('');
   scrollTo(0, 0);
-  if (!a) inicio(); else if (D.diagramas[a.id] && a.situacao === 'pronto') diagrama(a.id); else if (a.id === 'tecnologias') tecnologias(); else emBreve(a);
+  if (!a) inicio(); else if (D.diagramas[a.id] && a.situacao === 'pronto') diagrama(D.diagramas[alvo] ? alvo : a.id); else if (a.id === 'tecnologias') tecnologias(); else if (D.paginas[a.id]) pagina(D.paginas[a.id]); else emBreve(a);
 }
 addEventListener('hashchange', abre); abre();
