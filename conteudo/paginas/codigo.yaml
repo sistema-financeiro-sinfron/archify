@@ -36,19 +36,77 @@ partes:
             dominio/ A regra, como Lancamento, Parcela e Repeticao
             aplicacao/ Os casos de uso, como RegistrarDespesa e MarcarComoPago
             adaptadores/
-              web/ Recebe os pedidos do aplicativo
-              banco/ Lê e grava no MySQL
+              web/ Conversa com o aplicativo
+                LancamentoController.java Recebe o pedido
+                RegistrarDespesaRequest.java O que chega
+                LancamentoResponse.java O que volta
+                LancamentoMapper.java Troca um formato pelo outro
+              banco/ Conversa com o MySQL
+                LancamentoEntity.java A linha da tabela
+                LancamentoRepository.java Lê e grava
+                LancamentoEntityMapper.java Troca a linha pela regra
 
   - nome: Dentro de um módulo simples
     busca: Camadas simples nos cadastros
     blocos:
-      - texto: Cadastro não tem conta difícil. Quatro arquivos resolvem, sem subpastas.
+      - texto: Cadastro não tem conta difícil. Os arquivos ficam juntos, sem subpastas.
       - arvore: |
           categorias/
             CategoriaController.java Recebe o pedido
+            CategoriaRequest.java O que chega
+            CategoriaResponse.java O que volta
+            CategoriaMapper.java Troca um formato pelo outro
             CategoriaService.java Confere e decide
             CategoriaRepository.java Lê e grava no banco
-            Categoria.java Os dados de uma categoria
+            Categoria.java A linha da tabela
+
+  - nome: DTOs, o que entra e o que sai
+    busca: Request, Response e Mapper
+    blocos:
+      - texto: DTO é um objeto que só carrega dados. A API nunca recebe nem devolve a classe do banco. Assim, mudar uma tabela não quebra o aplicativo, e nenhum dado interno sai sem querer.
+      - tabela:
+          colunas: [Peça, O que faz, Exemplo]
+          linhas:
+            - [Request, Traz os dados do pedido e confere se estão preenchidos, "`RegistrarDespesaRequest`"]
+            - [Response, Leva só o que a tela precisa, "`LancamentoResponse`"]
+            - [Mapper, Troca um formato pelo outro e não decide nada, "`LancamentoMapper`"]
+            - [Entity, Representa a linha da tabela e não sai da pasta `banco`, "`LancamentoEntity`"]
+      - arquivo: RegistrarDespesaRequest.java
+        codigo: |
+          public record RegistrarDespesaRequest(
+              @NotBlank String descricao,
+              @NotNull @Positive BigDecimal valor,
+              @NotNull LocalDate data) {}
+      - texto: O caminho é sempre o mesmo.
+      - passos:
+          - [Request, O aplicativo manda e o sistema confere o preenchimento.]
+          - [Mapper, Vira um objeto da regra.]
+          - [Caso de uso, Aplica a regra e salva.]
+          - [Mapper, O resultado vira a resposta.]
+          - [Response, O aplicativo recebe e mostra na tela.]
+
+  - nome: Boas práticas do Java Efetivo
+    busca: Regras do livro de Joshua Bloch
+    blocos:
+      - texto: Regras do livro de Joshua Bloch, 3ª edição. O livro vai até o Java 9. Quando o Java novo já resolve, usamos o recurso novo, como o `record`.
+      - tabela:
+          colunas: [Regra, No Sinfron, No livro]
+          linhas:
+            - [Dinheiro nunca em `double`, "`Dinheiro` usa `BigDecimal`, que não perde centavo", Item 60]
+            - [Objeto que não muda, "`Dinheiro`, Request e Response são `record`", Item 17]
+            - [Criar com um nome claro, "`Dinheiro.de(\"100.00\")` em vez de `new`", Item 1]
+            - [Builder quando há muitos campos, "Para criar um `Emprestimo`, com juros, prazo e tipo", Item 2]
+            - [Receber o que precisa pronto, "O Spring entrega as peças pelo construtor", Item 5]
+            - [Mostrar o mínimo, "Só a porta de entrada do módulo é usada por fora", Item 15]
+            - [Juntar peças em vez de herdar, "Um caso de uso usa outra classe, não estende", Item 18]
+            - [Lista fixa vira `enum`, "`Situacao` com pendente, pago e atrasado", Item 34]
+            - [Conferir os dados na entrada, "Dividir em zero parcelas dá erro na hora", Item 49]
+            - [Lista vazia em vez de `null`, "Mês sem despesa devolve uma lista vazia", Item 54]
+            - ["`Optional` quando pode não existir", "Buscar uma conta pelo número", Item 55]
+            - [Usar a interface, "`List` no lugar de `ArrayList`", Item 64]
+            - [Erros que o Java já tem, "`IllegalArgumentException` para um valor inválido", Item 72]
+            - [Nunca esconder um erro, "Todo `catch` trata ou avisa", Item 77]
+      - texto: A Entity é a exceção do objeto que não muda, porque o JPA precisa preencher os campos dela.
 
   - nome: DDD, os nomes do negócio no código
     busca: Entidade, objeto de valor, evento e repositório
@@ -99,9 +157,10 @@ partes:
       - arquivo: Dinheiro.java
         codigo: |
           public List<Dinheiro> dividirEm(int partes) {
+              if (partes < 1) throw new IllegalArgumentException("Use ao menos 1 parte");
               long centavos = valor.unscaledValue().longValueExact();
-              long parte = centavos / partes;
-              long sobra = centavos % partes;
+              long parte = Math.floorDiv(centavos, partes);
+              long sobra = Math.floorMod(centavos, partes);
               return IntStream.range(0, partes)
                   .mapToObj(i -> emCentavos(i < sobra ? parte + 1 : parte))
                   .toList();
@@ -134,6 +193,25 @@ partes:
           - [Escrever o teste da regra, "Ele falha."]
           - [Programar a regra, "Na pasta `dominio`, até o teste passar."]
           - [Criar o caso de uso, "Na pasta `aplicacao`. Ele junta a regra, o saldo e o aviso."]
-          - [Ligar ao mundo de fora, "A tabela nova com Flyway, o banco e a API."]
+          - [Ligar ao mundo de fora, "A tabela nova com Flyway, a API, o Request, o Response e os Mappers."]
           - [Testar com um MySQL de verdade, "O Testcontainers liga um banco só para o teste."]
           - [Abrir o pull request, "Os testes rodam no GitHub, a mudança é revisada e só então entra na `main`."]
+
+  - nome: Antes de abrir o pull request
+    busca: Checklist para não esquecer nada
+    blocos:
+      - texto: Toda função nova passa por esta lista.
+      - lista:
+          - Os exemplos do BDD viraram testes, e todos passam.
+          - Os nomes são os mesmos dos requisitos.
+          - A API recebe um Request e devolve um Response, nunca a Entity.
+          - Os campos obrigatórios e os valores são conferidos na entrada.
+          - O dinheiro usa o tipo `Dinheiro`, nunca `double`.
+          - A regra está em `dominio`, não no Controller nem no Mapper.
+          - Toda busca filtra pela família.
+          - O que grava mais de uma coisa salva tudo ou nada.
+          - O erro volta com uma mensagem clara e sem detalhes internos.
+          - Senha e valores não aparecem nos registros do servidor.
+          - Lista grande vem em páginas.
+          - A mudança na tabela tem o seu arquivo do Flyway.
+          - A API nova aparece no Swagger.
