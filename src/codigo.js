@@ -14,8 +14,12 @@ const cilindroSvg = (l, a, ry = 17) => `<path class="corpo" d="M1 ${ry + 1}V${a 
 const forma = (p, l, a) => p.tipo === 'pessoa' ? `<svg class="forma" viewBox="0 0 ${l} ${a}" aria-hidden="true">${pessoaSvg(l, a)}</svg>` : p.tipo === 'dados' ? `<svg class="forma" viewBox="0 0 ${l} ${a}" aria-hidden="true">${cilindroSvg(l, a)}</svg>` : '';
 const fichas = (l, c) => l.map(t => `<code class="ficha${c || ''}">${icone(c ? 'solto' : 'ligacao')}${seg(t)}</code>`).join('');
 const selo = r => `<small class="selo${r.startsWith('RNF') ? ' rnf' : ''}">${r}</small>`;
+let comCampos = true;   // mostra os campos dentro das tabelas
+const MARCAS = { chave: ['chave', 'Chave da tabela'], liga: ['ligacao', 'Ligação com tabela do mesmo grupo'], codigo: ['codigo2', 'Código de tabela de outro grupo'], solto: ['solto', 'Código que serve para mais de uma tabela'] };
+const marcaCampo = f => f.k ? `<i class="${f.k}" title="${MARCAS[f.k][1]}">${icone(MARCAS[f.k][0])}</i>` : '<i></i>';
 function pecaHtml(p, [x, y, l, a], marcada) {
   const abre = c => `<button type="button" class="peca ${c}" data-p="${p.id}" aria-pressed="${marcada}" style="--cor:${p.cor};left:${x}px;top:${y}px;width:${l}px;height:${a}px">`;
+  if (p.tipo === 'tabela' && comCampos) return `${abre('tabela')}<span class="faixa">${icone('tabela')}<b>${seg(p.nome)}</b><span class="fila">${p.requisitos.map(selo).join('')}</span></span><span class="corpo campos">${p.campos.map(f => `<span class="${f.o ? 'opc' : ''}">${marcaCampo(f)}<code>${f.n}</code><small>${f.t}</small></span>`).join('')}</span></button>`;
   if (p.tipo === 'tabela') return `${abre('tabela')}<span class="faixa">${icone('tabela')}<b>${seg(p.nome)}</b></span><span class="corpo"><span class="faz">${seg(p.texto)}</span><span class="fila">${p.requisitos.map(selo).join('')}</span>${p.guarda.length + p.solto.length ? `<span class="guarda"><small>Guarda o código de</small><span class="fila">${fichas(p.guarda)}${fichas(p.solto, ' solta')}</span></span>` : ''}</span></button>`;
   if (p.tipo === 'grupo-mer') {
     const cab = `<span class="cab"><span class="bloco-ic">${icone(p.icone)}</span><b>${seg(p.nome)}</b></span>`, fila = l === 560, nota = p.nota || p.alto && !fila ? `<span class="nota">${seg(p.nota || p.texto)}</span>` : '';
@@ -39,6 +43,7 @@ const LEGENDA = [
 ];
 const pe = 'M1 13h32M33 7L23 13l10 6', risco = 'M6 8v10';
 const LEGENDA_MER = {
+  campos: Object.values(MARCAS).map(([i, t], n) => [`<g transform="translate(5 1)" stroke="${['#a85a06', '#2152e5', '#6a6a71', '#6a6a71'][n]}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${ICONES[i]}</g>`, t]).concat([['<path d="M4 9h26M4 17h18" stroke="#1d1d1f" stroke-width="2.600"/>', 'Campo obrigatório'], ['<path d="M4 9h26M4 17h18" stroke="#a9adb6" stroke-width="2"/>', 'Campo opcional']]),
   geral: [[`<path d="M1 13h27" stroke="#7b8799" stroke-width="2" stroke-dasharray="4 4"/><path d="M26 8l7 5-7 5z" fill="#7b8799"/>`, 'Guarda só o código da outra tabela']],
   aba: [
     [`<path d="${pe}${risco}" stroke="#7b8799" stroke-width="2"/>`, 'Uma para várias'],
@@ -119,12 +124,14 @@ function abas(id, area) {
   const irmaos = [...Object.entries(D.diagramas), ...Object.entries(D.paginas)].filter(([, o]) => o.area === area && o.aba);
   return irmaos.length > 1 ? `<div class="abas" role="group" aria-label="Partes desta visão">${irmaos.map(([k, o]) => `<a href="#${k}"${k === id ? ' aria-current="true"' : ''}>${seg(o.aba)}</a>`).join('')}</div>` : '';
 }
+const camposHtml = l => `<ul class="ficha-campos">${l.map(f => `<li class="${f.o ? 'opc' : ''}">${marcaCampo(f)}<div><code>${f.n}</code><small>${f.t}${f.o ? ', opcional' : ''}</small><p>${rico(f.x)}</p></div></li>`).join('')}</ul>`;
 const tabela = n => { for (const [a, d] of Object.entries(D.diagramas)) { const p = d.mer && !d.geral && d.pecas.find(q => q.id === n); if (p) return [a, p]; } };
+const diagrama2 = id => { parar(); diagrama(id); };
 function diagrama(id) {
   const d = D.diagramas[id], peca = k => d.pecas.find(p => p.id === k);
   tela.innerHTML = `<div class="mesa grade-pontos"><div class="quadro"><div class="palco"></div></div>
-    <div class="titulo"><p>${d.mer ? 'Modelo Entidade-Relacionamento (MER)' : `C4 Model, nível ${d.nivel}`}</p><div class="linha-titulo"><h1>${seg(d.titulo)}</h1>${abas(id, d.area)}</div><p>${seg(d.resumo)}</p></div>
-    <details class="legenda vidro"${!d.mer && innerWidth > 1100 && innerHeight > 860 ? ' open' : ''}${d.geral ? ' data-geral' : ''}><ul>${(d.mer ? LEGENDA_MER[d.geral ? 'geral' : 'aba'] : LEGENDA.filter(([, , n]) => !n || (n === 3) === (d.nivel === 3)).filter(([, t]) => d.nivel < 3 || !/^(Pessoa|Sistema|Banco)/.test(t))).map(([s, t]) => `<li><svg viewBox="0 0 34 26" fill="none" aria-hidden="true">${s}</svg>${t}</li>`).join('')}</ul><summary>Legenda${d.mer ? '' : ' do C4'}</summary></details>
+    <div class="titulo"><p>${d.mer ? (d.campos && comCampos ? 'Diagrama Entidade-Relacionamento (DER)' : 'Modelo Entidade-Relacionamento (MER)') : `C4 Model, nível ${d.nivel}`}</p><div class="linha-titulo"><h1>${seg(d.titulo)}</h1>${abas(id, d.area)}</div>${d.campos ? `<div class="linha-resumo"><p>${seg(d.resumo)}</p>` : `<p>${seg(d.resumo)}</p>`}${d.campos ? `<label class="interruptor"><input type="checkbox" id="campos"${comCampos ? ' checked' : ''}><span></span>Mostrar os campos</label></div>` : ''}</div>
+    <details class="legenda vidro"${!d.mer && innerWidth > 1100 && innerHeight > 860 ? ' open' : ''}${d.geral ? ' data-geral' : ''}><ul>${(d.mer ? [...LEGENDA_MER[d.geral ? 'geral' : 'aba'].slice(0, comCampos && !d.geral ? 2 : 9), ...(comCampos && !d.geral ? LEGENDA_MER.campos : [])] : LEGENDA.filter(([, , n]) => !n || (n === 3) === (d.nivel === 3)).filter(([, t]) => d.nivel < 3 || !/^(Pessoa|Sistema|Banco)/.test(t))).map(([s, t]) => `<li><svg viewBox="0 0 34 26" fill="none" aria-hidden="true">${s}</svg>${t}</li>`).join('')}</ul><summary>Legenda${d.mer ? '' : ' do C4'}</summary></details>
     <div class="controles vidro"><button type="button" id="menos" aria-label="Diminuir">${icone('menos')}</button><output id="zoom"></output><button type="button" id="mais" aria-label="Aumentar">${icone('mais')}</button><button type="button" id="ajustar" aria-label="Mostrar tudo" title="Mostrar tudo">${icone('ajustar')}</button><button type="button" id="cheia" aria-label="Tela cheia" title="Tela cheia">${icone('cheia')}</button></div></div>`;
   $('.abas [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const mesa = $('.mesa'), quadro = $('.quadro'), palco = $('.palco');
@@ -139,8 +146,8 @@ function diagrama(id) {
   };
   const cabe = (f, r) => Math.min(r.l / f.l, r.a / f.a);
   function monta() {
-    const r = area(), estreita = r.l < 700;
-    v = !estreita && cabe(d.deitado, r) >= cabe(d.emPe, r) * .8 ? d.deitado : estreita ? d.emPe : cabe(d.emPe, r) > cabe(d.deitado, r) ? d.emPe : d.deitado;
+    const r = area(), estreita = r.l < 700, D2 = d.campos && comCampos ? d.campos : d;
+    v = d.mer ? (estreita ? D2.emPe : D2.deitado) : !estreita && cabe(d.deitado, r) >= cabe(d.emPe, r) * .8 ? d.deitado : estreita ? d.emPe : cabe(d.emPe, r) > cabe(d.deitado, r) ? d.emPe : d.deitado;
     const g = v.pos._grupo, cx = ([a, b, l, h]) => `left:${a}px;top:${b}px;width:${l}px;height:${h}px`;
     palco.style.width = v.l + 'px'; palco.style.height = v.a + 'px';
     const ponta = (n, c) => `<marker id="${n}" viewBox="0 0 18 18" refX="17" refY="9" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="${/muitos/.test(n) ? 'M17 2L4 9l13 7' : 'M9 3v12'}" style="fill:none;stroke:${c};stroke-width:1.800"/></marker>`, er = d.mer && !d.geral;
@@ -159,7 +166,7 @@ function diagrama(id) {
     ajusta(); foca(fixa); if (fixa) revela();
   }
   function ajusta(suave) {
-    const r = area(); z = Math.max(quadro.clientWidth < 900 ? .62 : .4, Math.min(cabe(v, r), 1.15));
+    const r = area(); z = Math.max(quadro.clientWidth < 900 ? (d.mer ? Math.max(.5, Math.min(.62, r.l / v.l)) : .62) : .4, Math.min(cabe(v, r), 1.15));
     x = r.m + (r.l - v.l * z) / 2; y = r.topo + Math.max(0, (r.a - v.a * z) / 2); aplica(suave);
   }
   function foca(k) {
@@ -192,6 +199,7 @@ function diagrama(id) {
     mesa.insertAdjacentHTML('beforeend', `<section class="painel vidro" aria-label="Detalhes de ${seg(p.nome)}"><button type="button" class="fechar" aria-label="Fechar">${icone('fechar')}</button><div>
       <h2>${seg(p.nome)}</h2><p class="tipo" style="color:${p.cor || ''}${p.cor ? ';--x:' : ''}var(--${p.principal ? 'principal' : { pessoa: 'pessoa', dados: 'dados', externo: 'externo' }[p.tipo] || 'sistema'})">${seg(p.etiqueta)}</p>
       <p class="resumo">${seg(p.texto)}</p>${p.abre ? `<a class="botao" href="#${p.abre}">${d.mer ? 'Abrir as tabelas' : 'Abrir por dentro'}${icone('seta')}</a>` : ''}
+      ${p.campos ? `<h3>${p.campos.length} campos</h3>${camposHtml(p.campos)}` : ''}
       ${p.faz ? `<h3>O que faz</h3><ul class="faz">${p.faz.map(f => `<li>${seg(f)}</li>`).join('')}</ul>` : ''}
       ${d.mer ? `${outras('Tabelas', p.tabelas)}${lig('Ligada a', d.ligacoes.filter(l => l.de === k), 'para')}${lig(p.tabelas ? 'Usada por' : 'Vem de', d.ligacoes.filter(l => l.para === k && l.de !== k), 'de')}${outras('Guarda o código de', p.guarda)}${p.solto?.length ? `<h3>Código que serve para mais de um lugar</h3><p class="fila">${fichas(p.solto, ' solta')}</p>` : ''}${outras('Quem guarda o código dela', p.usada)}` : lig('Recebe de', d.ligacoes.filter(l => l.para === k), 'de') + lig('Envia para', d.ligacoes.filter(l => l.de === k), 'para')}
       ${p.requisitos ? `<h3>Requisitos ligados</h3><ul class="selos">${p.requisitos.map(r => `<li class="${r.startsWith('RNF') ? 'rnf' : ''}"><b>${r}</b>${seg(D.requisitos[r])}</li>`).join('')}</ul>` : ''}</div></section>`);
@@ -201,6 +209,7 @@ function diagrama(id) {
     $$('[data-ir]').forEach(b => b.onclick = () => detalhe(b.dataset.ir));
     revela();
   }
+  if ($('#campos')) $('#campos').onchange = e => { comCampos = e.target.checked; escolher = fixa; diagrama2(id); };
   const zoom = (f, cx = quadro.clientWidth / 2, cy = quadro.clientHeight / 2, suave) => { const n = Math.max(.35, Math.min(2.5, z * f)); x = cx - (cx - x) * n / z; y = cy - (cy - y) * n / z; z = n; aplica(suave); };
   $('#mais').onclick = () => zoom(1.25, undefined, undefined, true); $('#menos').onclick = () => zoom(.8, undefined, undefined, true); $('#ajustar').onclick = () => ajusta(true);
   $('#cheia').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else mesa.requestFullscreen?.().catch(() => {}); };
@@ -249,6 +258,7 @@ const BLOCOS = {
   codigo: b => `<figure class="codigo${/\.java$/.test(b.arquivo) ? '' : ' exemplo'}"><figcaption>${seg(b.arquivo)}</figcaption><pre tabindex="0"><code>${pinta(b.codigo.trimEnd())}</code></pre></figure>`,
   arvore: b => `<div class="bloco arvore">${b.arvore.trimEnd().split('\n').map(l => { const [, antes, nome, nota] = l.match(/^(\s*)(\S+)\s*(.*)$/); return `<p style="--n:${antes.length / 2}"${/\/$/.test(nome) ? '' : ' class="arq"'}>${icone(/\/$/.test(nome) ? 'pasta' : 'arquivinho')}<code>${seg(nome.replace(/\/$/, ''))}</code><span>${rico(nota)}</span></p>`; }).join('')}</div>`,
   passos: b => `<ol class="etapas">${b.passos.map(([n, t]) => `<li><b>${seg(n)}</b><span>${rico(t)}</span></li>`).join('')}</ol>`,
+  tabelas: b => `<div class="gavetas">${b.tabelas.map(t => `<details style="--cor:${t.cor}" data-gaveta="${t.nome}"><summary><span><b>${t.nome}</b><span>${seg(t.texto)}</span></span><span class="fila">${t.requisitos.map(r => `<span title="${seg(D.requisitos[r])}">${selo(r)}</span>`).join('')}</span><small>${t.campos.length} campos</small></summary>${camposHtml(t.campos)}</details>`).join('')}</div>`,
   lista: b => `<ul class="bloco vai">${b.lista.map(m => `<li>${icone('meta')}<span>${rico(m)}</span></li>`).join('')}</ul>`,
   figura: b => `<div class="bloco cena grade-pontos">${FIGURAS[b.figura]()}</div>`,
 };
@@ -277,7 +287,8 @@ const FIGURAS = {
   },
 };
 function pagina(p, id) {
-  tela.innerHTML = `<div class="pagina prosa">${p.aba ? `<div class="abas-pagina">${abas(id, p.area)}</div>` : ''}<h1>${seg(p.titulo)}</h1><p class="guia">${seg(p.resumo)}</p>${p.partes.map(q => `<section data-t="${seg(q.nome)}"><h2${q.cor ? ` class="com-ic" style="--cor:${q.cor}"><span class="bloco-ic">${icone(q.icone)}</span` : ''}>${seg(q.nome)}</h2>${q.blocos.map(b => BLOCOS[Object.keys(b).find(k => BLOCOS[k])](b)).join('')}</section>`).join('')}</div>`;
+  tela.innerHTML = `<div class="pagina prosa">${p.aba ? `<div class="abas-pagina">${abas(id, p.area)}</div>` : ''}<h1>${seg(p.titulo)}</h1><p class="guia">${seg(p.resumo)}</p>${p.area === 'banco' ? '<button type="button" class="botao" id="abrir-tudo">Abrir todas</button>' : ''}${p.partes.map(q => `<section data-t="${seg(q.nome)}"><h2${q.cor ? ` class="com-ic" style="--cor:${q.cor}"><span class="bloco-ic">${icone(q.icone)}</span` : ''}>${seg(q.nome)}</h2>${q.blocos.map(b => BLOCOS[Object.keys(b).find(k => BLOCOS[k])](b)).join('')}</section>`).join('')}</div>`;
+  if ($('#abrir-tudo')) $('#abrir-tudo').onclick = e => { const l = $$('[data-gaveta]'), abre = l.some(q => !q.open); l.forEach(q => q.open = abre); e.target.textContent = abre ? 'Fechar todas' : 'Abrir todas'; };
   const e = escolher && $$('[data-t]').find(q => q.dataset.t === escolher); escolher = null;
   $('.abas [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (e) e.scrollIntoView();
@@ -290,7 +301,7 @@ function emBreve(a) {
 /* ---------- Busca ---------- */
 const limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const vistos = new Set(), indice = [
-  ...Object.entries(D.diagramas).flatMap(([a, d]) => d.pecas.filter(p => { const ja = vistos.has(d.area + p.id) || (p.tipo === 'conteiner' && d.nivel === 3); vistos.add(d.area + p.id); return !ja; }).map(p => ({ g: area(d.area).nome, a, k: p.id, n: p.nome, s: p.etiqueta, i: iconeDe(p), t: [p.nome, p.etiqueta, p.texto, ...(p.faz || []), ...(p.requisitos || []).flatMap(r => [r, p.requisitos.length > 6 ? '' : D.requisitos[r]])].join(' ') }))),
+  ...Object.entries(D.diagramas).flatMap(([a, d]) => d.pecas.filter(p => { const ja = vistos.has(d.area + p.id) || (p.tipo === 'conteiner' && d.nivel === 3); vistos.add(d.area + p.id); return !ja; }).map(p => ({ g: area(d.area).nome, a, k: p.id, n: p.nome, s: p.etiqueta, i: iconeDe(p), t: [p.nome, p.etiqueta, p.texto, ...(p.campos || []).map(f => f.n), ...(p.faz || []), ...(p.requisitos || []).flatMap(r => [r, p.requisitos.length > 6 ? '' : D.requisitos[r]])].join(' ') }))),
   ...D.tecnologias.grupos.flatMap(g => Object.entries(g.itens).map(([n, s]) => ({ g: 'Tecnologias', a: 'tecnologias', k: n, n, s: `${g.nome}, ${s}`, i: 'pilha', t: `${n} ${s} ${g.nome}` }))),
   ...Object.entries(D.paginas).flatMap(([a, p]) => p.partes.map(q => ({ g: area(p.area || a).nome, a, k: q.nome, n: q.nome, s: q.busca, i: q.icone || area(p.area || a).icone, t: q.nome + ' ' + q.busca + ' ' + JSON.stringify(q.blocos) }))),
   ...areas.map(a => ({ g: 'Áreas', a: a.id, k: '', n: a.nome, s: a.texto, i: a.icone, t: `${a.nome} ${a.texto}` })),

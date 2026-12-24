@@ -1,0 +1,307 @@
+# Os campos de cada tabela.
+#   NOME_DO_CAMPO: para que serve        campo obrigatório
+#   NOME_DO_CAMPO?: para que serve       campo opcional
+#   DATA_BLOQUEIO? DATETIME: ...         tipo diferente do padrão do começo do nome
+# A montagem coloca sozinha, em toda tabela: ID_<TABELA>, ID_FAMILIA, DATA_CRIACAO e DATA_ALTERACAO.
+
+# O que o começo do nome quer dizer e o tipo padrão dele
+prefixos:
+  ID: { tipo: BIGINT, texto: "Código. `ID_` mais o nome da tabela." }
+  NOME: { tipo: VARCHAR(80), texto: Nome de alguma coisa. }
+  DESCRICAO: { tipo: VARCHAR(120), texto: Texto curto que explica. }
+  OBSERVACAO: { tipo: VARCHAR(500), texto: Anotação livre. }
+  TIPO: { tipo: VARCHAR(30), texto: "Qual das opções é, como `RECEITA` ou `DESPESA`." }
+  STATUS: { tipo: VARCHAR(30), texto: "Em que situação está, como `PENDENTE` ou `PAGO`." }
+  VALOR: { tipo: "DECIMAL(15,2)", texto: "Dinheiro, com os centavos exatos." }
+  PERCENTUAL: { tipo: "DECIMAL(9,4)", texto: Porcentagem. }
+  DATA: { tipo: DATE, texto: "Dia. Vira `DATETIME` quando a hora importa." }
+  MES: { tipo: DATE, texto: "Mês, guardado como o primeiro dia dele." }
+  DIA: { tipo: TINYINT, texto: Dia do mês. }
+  NUMERO: { tipo: INT, texto: Número de ordem. }
+  QTD: { tipo: INT, texto: Quantidade. }
+  CODIGO: { tipo: VARCHAR(80), texto: "Código que não é `ID`, como o de um banco." }
+  SENHA: { tipo: VARCHAR(255), texto: "Senha embaralhada, que ninguém consegue ler." }
+  INDICADOR: { tipo: BOOLEAN, texto: Sim ou não. }
+  CONTEUDO: { tipo: JSON, texto: Um conjunto de dados guardado junto. }
+
+# Entram sozinhos em toda tabela
+fixos:
+  ID: Código único da linha.
+  ID_FAMILIA: De qual família é a linha.
+  DATA_CRIACAO DATETIME: Quando a linha foi criada.
+  DATA_ALTERACAO DATETIME: Quando a linha mudou pela última vez.
+
+# Não são de uma família só
+sem_familia: [FAMILIA, CONVITE, BANCO, TAXA_CDI]
+
+tabelas:
+  # Acesso
+  CONVITE:
+    ID_FAMILIA?: A família criada com o convite.
+    CODIGO_CONVITE: "Código que libera o cadastro, guardado embaralhado."
+    NOME_CONVIDADO?: Quem foi convidado.
+    STATUS_CONVITE: "PENDENTE, USADO ou CANCELADO."
+    DATA_VALIDADE? DATETIME: Até quando o convite vale.
+  FAMILIA:
+    NOME_FAMILIA: Nome que aparece no sistema.
+    TIPO_FAMILIA: UNICA ou CASAL.
+    STATUS_FAMILIA: ATIVA ou ENCERRADA.
+  PESSOA:
+    NOME_PESSOA: Nome de quem usa.
+    NUMERO_PESSOA TINYINT: "1 ou 2. Garante no máximo duas pessoas por família."
+  USUARIO:
+    NOME_LOGIN: Nome usado para entrar. Não se repete.
+    SENHA_USUARIO: "Senha embaralhada, que ninguém consegue ler."
+    QTD_ERROS TINYINT: Senhas erradas seguidas.
+    DATA_BLOQUEIO? DATETIME: Até quando o acesso fica bloqueado.
+    DATA_TROCA_SENHA? DATETIME: Última troca de senha.
+  DISPOSITIVO:
+    ID_USUARIO: Quem está conectado.
+    NOME_DISPOSITIVO: "Como aparece na lista, por exemplo Celular da sala."
+    TIPO_DISPOSITIVO: "CELULAR, TABLET ou COMPUTADOR."
+    CODIGO_SESSAO: "Código da sessão, guardado embaralhado."
+    STATUS_DISPOSITIVO: CONECTADO ou DESCONECTADO.
+    DATA_ULTIMO_ACESSO DATETIME: "Último uso. Sem uso por um tempo, a sessão encerra."
+  PROTECAO:
+    ID_USUARIO: Quem criou a proteção.
+    ID_ITEM: Código da conta ou do cartão protegido.
+    TIPO_ITEM: CONTA ou CARTAO.
+    SENHA_PROTECAO: "Senha extra, também embaralhada."
+
+  # Contas
+  BANCO:
+    CODIGO_BANCO? CHAR(3): "Número do banco no Brasil, como 001."
+    NOME_BANCO: Nome do banco.
+  CONTA:
+    ID_PESSOA: De quem é a conta.
+    ID_BANCO?: O banco. Fica vazio na carteira.
+    NOME_CONTA: Nome que aparece no sistema.
+    TIPO_CONTA: "CORRENTE, POUPANCA ou CARTEIRA."
+    VALOR_SALDO: "Saldo de hoje, sempre igual à soma dos movimentos."
+    STATUS_CONTA: ATIVA ou ARQUIVADA.
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  MOVIMENTO_CONTA:
+    ID_CONTA: Em qual conta o dinheiro mexeu.
+    ID_TRANSFERENCIA?: "Preenchido quando veio de uma transferência."
+    ID_ORIGEM?: Código do que gerou o movimento.
+    TIPO_ORIGEM: "SALDO_INICIAL, LANCAMENTO, FATURA, RESERVA, TRANSFERENCIA ou AJUSTE."
+    VALOR_MOVIMENTO: "Positivo entra na conta, negativo sai."
+    DATA_MOVIMENTO: Dia em que o dinheiro mexeu.
+    DESCRICAO_MOVIMENTO?: Texto que aparece no extrato.
+  TRANSFERENCIA:
+    ID_CONTA_ORIGEM: Conta de onde o dinheiro sai.
+    ID_CONTA_DESTINO: Conta para onde o dinheiro vai.
+    VALOR_TRANSFERENCIA: Quanto foi transferido.
+    DATA_TRANSFERENCIA: Dia da transferência.
+    DESCRICAO_TRANSFERENCIA?: Texto livre.
+
+  # Lançamentos
+  LANCAMENTO:
+    ID_RECORRENCIA?: "Preenchido quando é fixo, parcelado ou repetido."
+    ID_IMPORTACAO?: Preenchido quando veio de um arquivo.
+    ID_PESSOA: Quem paga ou recebe.
+    ID_CONTA?: A conta. Fica vazia quando é no cartão.
+    ID_CARTAO?: O cartão. Fica vazio quando é na conta.
+    ID_CATEGORIA: O assunto.
+    ID_PROJETO?: "O projeto, quando faz parte de um."
+    TIPO_LANCAMENTO: RECEITA ou DESPESA.
+    DESCRICAO_LANCAMENTO: "O que foi, como Mercado."
+    VALOR_LANCAMENTO: "Quanto foi, sempre positivo."
+    DATA_LANCAMENTO: Dia da compra ou do recebimento.
+    DATA_VENCIMENTO: Dia em que vence.
+    DATA_PAGAMENTO?: Dia em que foi pago ou recebido.
+    STATUS_LANCAMENTO: "PENDENTE ou PAGO. Atrasado é calculado pelo vencimento."
+    NUMERO_PARCELA?: "Qual parcela é, como 3 de 12."
+    OBSERVACAO_LANCAMENTO?: Anotação livre.
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  RECORRENCIA:
+    TIPO_RECORRENCIA: "FIXA, PARCELADA ou REPETIDA."
+    TIPO_INTERVALO: "DIA, SEMANA, MES ou ANO."
+    QTD_REPETICOES?: Quantas vezes acontece. Fica vazio na fixa.
+    NUMERO_PARCELA_INICIAL?: "Em qual parcela começa, como 3 de 12."
+    VALOR_TOTAL?: Valor da compra inteira. As parcelas somam esse valor.
+    DATA_INICIO: Primeira vez.
+    DATA_FIM?: Última vez.
+    STATUS_RECORRENCIA: ATIVA ou ENCERRADA.
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  DIVISAO:
+    ID_LANCAMENTO: Qual despesa foi dividida.
+    ID_PESSOA: De quem é esta parte.
+    VALOR_DIVISAO: Quanto é da pessoa.
+  LANCAMENTO_ETIQUETA:
+    ID_LANCAMENTO: Qual lançamento.
+    ID_ETIQUETA: Qual etiqueta.
+
+  # Importação
+  IMPORTACAO:
+    ID_PESSOA?: De quem são os lançamentos.
+    ID_ITEM?: Código da conta ou do cartão do extrato.
+    TIPO_ITEM?: CONTA ou CARTAO.
+    NOME_IMPORTACAO VARCHAR(160): Nome do arquivo trazido.
+    TIPO_IMPORTACAO: PLANILHA ou EXTRATO.
+    QTD_LINHAS: Quantas linhas o arquivo tem.
+    STATUS_IMPORTACAO: "EM_REVISAO, SALVA ou CANCELADA."
+  LINHA_IMPORTADA:
+    ID_IMPORTACAO: De qual arquivo veio.
+    NUMERO_LINHA: Posição no arquivo.
+    DATA_LINHA?: Dia que está no arquivo.
+    DESCRICAO_LINHA? VARCHAR(255): Texto que está no arquivo.
+    VALOR_LINHA?: Valor que está no arquivo.
+    CODIGO_EXTRATO?: Código que o banco dá. Ajuda a achar repetidos.
+    STATUS_LINHA: "NOVA, REPETIDA, IGNORADA ou SALVA."
+
+  # Cartões e acertos
+  CARTAO:
+    ID_PESSOA: De quem é o cartão.
+    ID_BANCO?: O banco do cartão.
+    NOME_CARTAO: Nome que aparece no sistema.
+    VALOR_LIMITE: Limite total.
+    DIA_FECHAMENTO: Dia em que a fatura fecha.
+    DIA_VENCIMENTO: Dia em que a fatura vence.
+    STATUS_CARTAO: ATIVO ou ARQUIVADO.
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  FATURA:
+    ID_CARTAO: De qual cartão é.
+    ID_CONTA?: A conta que pagou a fatura.
+    MES_REFERENCIA: Mês da fatura.
+    DATA_FECHAMENTO: Dia em que fecha.
+    DATA_VENCIMENTO: Dia em que vence.
+    DATA_PAGAMENTO?: Dia em que foi paga.
+    VALOR_FATURA: "Total, sempre igual à soma dos itens."
+    VALOR_PAGO?: Quanto foi pago.
+    STATUS_FATURA: "ABERTA, FECHADA ou PAGA."
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  ITEM_FATURA:
+    ID_FATURA: Em qual fatura entra.
+    ID_PESSOA: De quem é a compra.
+    ID_ORIGEM?: Código do que gerou o item.
+    TIPO_ORIGEM: LANCAMENTO ou AJUSTE.
+    DESCRICAO_ITEM: O que foi comprado.
+    VALOR_ITEM: Valor da compra ou da parcela.
+    DATA_ITEM: Dia da compra.
+    NUMERO_PARCELA?: Qual parcela é.
+    QTD_PARCELAS?: Total de parcelas.
+  ACERTO:
+    ID_FATURA: De qual fatura veio o acerto.
+    ID_PESSOA_PAGA: Quem passa o dinheiro.
+    ID_PESSOA_RECEBE: Quem recebe o dinheiro.
+    VALOR_ACERTO: Quanto precisa passar.
+    STATUS_ACERTO: PENDENTE ou FEITO.
+    DATA_ACERTO?: Dia em que foi marcado como feito.
+
+  # Empréstimos
+  EMPRESTIMO:
+    ID_PESSOA: De quem é a dívida.
+    ID_PROJETO?: "O projeto, como o apartamento."
+    NOME_EMPRESTIMO: Nome que aparece no sistema.
+    TIPO_CALCULO: "PRICE (parcela igual) ou SAC (parcela que diminui)."
+    VALOR_TOTAL: Quanto foi emprestado.
+    VALOR_PARCELA: Valor da primeira parcela.
+    VALOR_DEVIDO: Quanto ainda falta da dívida.
+    PERCENTUAL_JUROS: Juros por mês.
+    QTD_PARCELAS: Número de parcelas.
+    DIA_VENCIMENTO: Dia do mês em que vence.
+    DATA_INICIO: Dia da primeira parcela.
+    STATUS_EMPRESTIMO: ATIVO ou QUITADO.
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  PARCELA_EMPRESTIMO:
+    ID_EMPRESTIMO: De qual empréstimo é.
+    ID_LANCAMENTO?: A despesa criada para esta parcela.
+    NUMERO_PARCELA: Qual parcela é.
+    VALOR_PARCELA: Valor inteiro da parcela.
+    VALOR_JUROS: Parte que é juros.
+    VALOR_ABATIDO: Parte que diminui a dívida.
+    DATA_VENCIMENTO: Dia em que vence.
+    DATA_PAGAMENTO?: Dia em que foi paga.
+    STATUS_PARCELA: "PENDENTE, PAGA ou ADIANTADA."
+  AMORTIZACAO:
+    ID_EMPRESTIMO: De qual empréstimo é.
+    ID_LANCAMENTO?: A despesa criada para este pagamento.
+    TIPO_AMORTIZACAO: "PARCELAS, VALOR_EXTRA ou QUITACAO."
+    TIPO_EFEITO?: DIMINUIR_PRAZO ou DIMINUIR_PARCELA.
+    VALOR_AMORTIZACAO: Quanto foi pago.
+    VALOR_DESCONTO?: Desconto recebido por pagar antes.
+    DATA_AMORTIZACAO: Dia do pagamento.
+
+  # Reservas
+  OBJETIVO:
+    NOME_OBJETIVO: "O que se quer alcançar, como Viagem."
+    VALOR_OBJETIVO: Quanto precisa juntar.
+    DATA_PRAZO?: Até quando.
+    STATUS_OBJETIVO: "ANDAMENTO, ALCANCADO ou CANCELADO."
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  RESERVA:
+    ID_OBJETIVO?: "O objetivo, quando existe um."
+    NOME_RESERVA: Nome que aparece no sistema.
+    PERCENTUAL_CDI?: "Quanto rende do CDI, como 100 ou 120."
+    VALOR_GUARDADO: "Total de hoje: movimentos mais rendimentos."
+    STATUS_RESERVA: ATIVA ou ARQUIVADA.
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  MOVIMENTO_RESERVA:
+    ID_RESERVA: Em qual reserva o dinheiro mexeu.
+    ID_PESSOA: De quem é este valor.
+    ID_CONTA: A conta de onde saiu ou para onde voltou.
+    VALOR_MOVIMENTO: "Positivo guarda, negativo retira."
+    DATA_MOVIMENTO: Dia em que o dinheiro mexeu.
+  RENDIMENTO:
+    ID_RESERVA: Qual reserva rendeu.
+    ID_TAXA_CDI?: A taxa usada na estimativa.
+    MES_REFERENCIA: Mês do rendimento.
+    VALOR_ESTIMADO?: Quanto o sistema calculou.
+    VALOR_REAL?: "Quanto rendeu de verdade. Substitui a estimativa."
+  TAXA_CDI:
+    PERCENTUAL_TAXA: Taxa do CDI por ano.
+    DATA_INICIO: Começo do período.
+    DATA_FIM?: Fim do período. Vazio na taxa atual.
+
+  # Categorias
+  CATEGORIA:
+    ID_CATEGORIA_PAI?: "A categoria de cima, quando é subcategoria."
+    NOME_CATEGORIA: "Nome, como Alimentação."
+    TIPO_CATEGORIA: RECEITA ou DESPESA.
+    CODIGO_ICONE? VARCHAR(40): Desenho que aparece ao lado do nome.
+    CODIGO_COR? CHAR(7): Cor nos gráficos.
+    STATUS_CATEGORIA: ATIVA ou ARQUIVADA.
+  ETIQUETA:
+    NOME_ETIQUETA VARCHAR(40): Nome da marcação.
+  PROJETO:
+    NOME_PROJETO: "Nome, como Apartamento."
+    VALOR_PREVISTO?: Quanto se espera gastar.
+    STATUS_PROJETO: "ANDAMENTO, CONCLUIDO ou CANCELADO."
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+
+  # Planejamento e painel
+  PLANEJAMENTO:
+    ID_PESSOA?: De quem é o plano. Vazio quando é dos dois.
+    MES_REFERENCIA: Mês do plano.
+  LIMITE_CATEGORIA:
+    ID_PLANEJAMENTO: De qual plano é.
+    ID_CATEGORIA: Qual categoria.
+    VALOR_LIMITE: Quanto pretende gastar.
+    NUMERO_VERSAO: Evita que um apague a mudança do outro.
+  PREFERENCIA_PAINEL:
+    ID_PESSOA: De quem é a escolha.
+    NOME_BLOCO: "Parte do painel, como Cartões."
+    NUMERO_ORDEM: Posição na tela.
+    INDICADOR_VISIVEL: Se aparece ou não.
+
+  # Sincronização
+  ENVIO:
+    ID_DISPOSITIVO: Aparelho que enviou.
+    CODIGO_ENVIO CHAR(36): "Código único do pedido. Não se repete."
+    STATUS_ENVIO: "RECEBIDO, CONCLUIDO ou ERRO."
+    CONTEUDO_RESPOSTA?: "Resposta guardada, para devolver se o pedido repetir."
+  EVENTO:
+    ID_ITEM: Código do que mudou.
+    TIPO_ITEM VARCHAR(40): "Tabela do que mudou, como LANCAMENTO."
+    TIPO_EVENTO: "CRIADO, ALTERADO ou APAGADO."
+    CONTEUDO_EVENTO: Dados da mudança.
+    STATUS_EVENTO: PENDENTE ou ENTREGUE.
+    DATA_ENTREGA? DATETIME: Quando os aparelhos foram avisados.
+  HISTORICO:
+    ID_PESSOA?: Quem fez a mudança.
+    ID_ITEM: Código do que mudou.
+    TIPO_ITEM VARCHAR(40): "Tabela do que mudou, como LANCAMENTO."
+    TIPO_ACAO: "CRIOU, ALTEROU ou APAGOU."
+    CONTEUDO_ANTES?: Como estava antes.
+    CONTEUDO_DEPOIS?: Como ficou.

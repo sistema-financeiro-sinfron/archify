@@ -41,6 +41,8 @@ const ICONES = {
   ajustar: '<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>',
   cheia: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
   tabela: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M3.500 9.500h17M3.500 14.500h17M10 9.500v10"/>',
+  chave: '<circle cx="8" cy="15.500" r="4"/><path d="m11 12.500 8.500-8.500M16 7.500l3 3"/>',
+  codigo2: '<path d="M9 4 7 20M17 4l-2 16M4 9h16.500M3.500 15H20"/>',
   solto: '<circle cx="5" cy="12" r="2"/><path d="M8 11l9-5M8 13l9 5"/><circle cx="19" cy="5.500" r="2"/><circle cx="19" cy="18.500" r="2"/>',
   seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   entrar: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5M10.500 8v5M8 10.500h5"/>',

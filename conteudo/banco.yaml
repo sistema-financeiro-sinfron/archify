@@ -1,7 +1,7 @@
 # O MER do banco de dados. Cada tabela mora em um módulo de modulos.yaml.
-#   guarda: códigos de tabelas de OUTRO módulo (não há ligação direta no banco)
-#   solto:  código que pode apontar para mais de um lugar
+# Os campos ficam em campos.yaml. Um campo ID_ de tabela de outro módulo vira só um código.
 #   lugar / celular: [coluna, linha] no computador e no celular
+#   der: [coluna, linha, largo, alto] quando os campos aparecem (sem ele, vale o lugar)
 titulo: Banco de dados
 resumo: Um grupo nunca mexe na tabela do outro. Ele guarda só o código.
 
@@ -12,129 +12,130 @@ sem_tabela:
 modulos:
   acesso:
     cor: "#475569"
-    nota: O código da família vai em todas as tabelas com dados dela.
+    nota: ID_FAMILIA vai em todas as tabelas com dados da família.
     lugar: [1, 1]
     largo: 5
     tabelas:
-      convite: { lugar: [1, 1], celular: [1, 1], texto: Quem foi liberado para criar uma conta no Sinfron., requisitos: [RF-12] }
-      familia: { lugar: [2, 1], celular: [1, 2, 2], texto: "A conta no Sinfron, única ou de casal. É a dona de todos os dados.", requisitos: [RF-12, RF-02] }
-      pessoa: { lugar: [3, 1], celular: [2, 1], texto: "Quem usa: uma pessoa na conta única, duas na de casal.", requisitos: [RF-02, RF-12] }
-      dispositivo: { lugar: [1, 2], celular: [1, 4], texto: Cada celular ou computador conectado., requisitos: [RF-12] }
-      usuario: { lugar: [2, 2], celular: [1, 3, 2], texto: O login e a senha da família., requisitos: [RF-12] }
-      protecao: { lugar: [3, 2], celular: [2, 4], texto: A senha extra de uma conta de banco ou de um cartão., requisitos: [RF-12], solto: [item protegido] }
+      CONVITE: { lugar: [1, 1], celular: [1, 1], texto: Quem foi liberado para criar uma conta no Sinfron., requisitos: [RF-12] }
+      FAMILIA: { lugar: [2, 1], celular: [1, 2, 2], texto: "A conta no Sinfron, única ou de casal. É a dona de todos os dados.", requisitos: [RF-12, RF-02] }
+      PESSOA: { lugar: [3, 1], celular: [2, 1], texto: "Quem usa: uma pessoa na conta única, duas na de casal.", requisitos: [RF-02, RF-12] }
+      DISPOSITIVO: { lugar: [1, 2], celular: [1, 4], texto: Cada celular ou computador conectado., requisitos: [RF-12] }
+      USUARIO: { lugar: [2, 2], celular: [1, 3, 2], texto: O login e a senha da família., requisitos: [RF-12] }
+      PROTECAO: { lugar: [3, 2], celular: [2, 4], texto: A senha extra de uma conta de banco ou de um cartão., requisitos: [RF-12] }
     ligacoes:
-      - { de: convite, para: familia, texto: libera, fim: um }
-      - { de: familia, para: pessoa, texto: tem 1 ou 2 }
-      - { de: familia, para: usuario, texto: entra com, fim: um }
-      - { de: usuario, para: dispositivo, texto: conecta }
-      - { de: usuario, para: protecao, texto: cria }
+      - { de: CONVITE, para: FAMILIA, texto: libera, fim: um }
+      - { de: FAMILIA, para: PESSOA, texto: tem 1 ou 2 }
+      - { de: FAMILIA, para: USUARIO, texto: entra com, fim: um }
+      - { de: USUARIO, para: DISPOSITIVO, texto: conecta }
+      - { de: USUARIO, para: PROTECAO, texto: cria }
 
   contas:
     cor: "#a85a06"
     lugar: [2, 4]
     largo: 3
     tabelas:
-      conta: { lugar: [1, 1], celular: [1, 2, 2], texto: "Onde o dinheiro está: conta de banco ou carteira.", requisitos: [RF-03], guarda: [pessoa] }
-      movimento_conta: { lugar: [2, 1], celular: [1, 3, 2], texto: "Cada valor que entrou, saiu ou foi ajustado. O saldo é a soma deles.", requisitos: [RF-03, RNF-05], solto: [origem] }
-      banco: { lugar: [1, 2], celular: [1, 1, 2], texto: A lista de bancos para escolher no cadastro., requisitos: [RF-03, RF-04] }
-      transferencia: { lugar: [2, 2], celular: [1, 4, 2], texto: O dinheiro que passa de uma conta para outra., requisitos: [RF-03] }
+      CONTA: { lugar: [2, 1], celular: [1, 2, 2], texto: "Onde o dinheiro está: conta de banco ou carteira.", requisitos: [RF-03] }
+      MOVIMENTO_CONTA: { lugar: [3, 1], celular: [2, 3], texto: "Cada valor que entrou, saiu ou foi ajustado. O saldo é a soma deles.", requisitos: [RF-03, RNF-05] }
+      BANCO: { lugar: [1, 1], celular: [1, 1, 2], texto: A lista de bancos para escolher no cadastro., requisitos: [RF-03, RF-04] }
+      TRANSFERENCIA: { lugar: [2, 2], celular: [1, 3], texto: O dinheiro que passa de uma conta para outra., requisitos: [RF-03] }
     ligacoes:
-      - { de: conta, para: movimento_conta, texto: soma }
-      - { de: banco, para: conta, texto: tem }
-      - { de: transferencia, para: movimento_conta, texto: gera 2 }
+      - { de: CONTA, para: MOVIMENTO_CONTA, texto: soma }
+      - { de: BANCO, para: CONTA, texto: tem }
+      - { de: CONTA, para: TRANSFERENCIA, texto: envia e recebe }
+      - { de: TRANSFERENCIA, para: MOVIMENTO_CONTA, texto: gera 2 }
 
   lancamentos:
     cor: "#2152e5"
     lugar: [2, 3]
     largo: 2
     tabelas:
-      lancamento: { lugar: [2, 1], celular: [1, 2, 2], texto: "Cada receita e cada despesa, paga ou pendente.", requisitos: [RF-01, RF-02, RF-05], guarda: [pessoa, conta, cartao, categoria, projeto] }
-      recorrencia: { lugar: [1, 1], celular: [1, 1, 2], texto: "A regra do que se repete: fixo, parcelado ou repetido.", requisitos: [RF-01] }
-      divisao: { lugar: [3, 1], celular: [1, 3], texto: "A parte de cada pessoa, quando a despesa é dividida.", requisitos: [RF-02], guarda: [pessoa] }
-      lancamento_etiqueta: { lugar: [2, 2], celular: [2, 3], texto: Junta um lançamento com as etiquetas dele., requisitos: [RF-07], guarda: [etiqueta] }
+      LANCAMENTO: { lugar: [2, 1], der: [2, 1, 1, 2], celular: [1, 2, 2], texto: "Cada receita e cada despesa, paga ou pendente.", requisitos: [RF-01, RF-02, RF-05] }
+      RECORRENCIA: { lugar: [1, 1], celular: [1, 1, 2], texto: "A regra do que se repete: fixo, parcelado ou repetido.", requisitos: [RF-01] }
+      DIVISAO: { lugar: [3, 1], celular: [1, 3], texto: "A parte de cada pessoa, quando a despesa é dividida.", requisitos: [RF-02] }
+      LANCAMENTO_ETIQUETA: { lugar: [2, 2], der: [3, 2], celular: [2, 3], texto: Junta um lançamento com as etiquetas dele., requisitos: [RF-07] }
     ligacoes:
-      - { de: recorrencia, para: lancamento, texto: cria }
-      - { de: lancamento, para: divisao, texto: divide em }
-      - { de: lancamento, para: lancamento_etiqueta, texto: recebe }
+      - { de: RECORRENCIA, para: LANCAMENTO, texto: cria }
+      - { de: LANCAMENTO, para: DIVISAO, texto: divide em }
+      - { de: LANCAMENTO, para: LANCAMENTO_ETIQUETA, texto: recebe }
 
   cartoes:
     cor: "#7440c4"
     lugar: [4, 2]
     alto: 2
     tabelas:
-      cartao: { lugar: [1, 1], celular: [1, 1, 2], texto: "Cada cartão, com o limite e os dias de fechar e de vencer.", requisitos: [RF-04], guarda: [pessoa, banco] }
-      fatura: { lugar: [2, 1], celular: [1, 2, 2], texto: "A conta do mês de um cartão: aberta, fechada ou paga.", requisitos: [RF-04, RF-05], guarda: [conta] }
-      item_fatura: { lugar: [3, 1], celular: [1, 3, 2], texto: Cada compra ou parcela da fatura e de quem ela é., requisitos: [RF-04, RF-02], guarda: [pessoa], solto: [origem] }
+      CARTAO: { lugar: [1, 1], celular: [1, 1, 2], texto: "Cada cartão, com o limite e os dias de fechar e de vencer.", requisitos: [RF-04] }
+      FATURA: { lugar: [2, 1], celular: [1, 2, 2], texto: "A conta do mês de um cartão: aberta, fechada ou paga.", requisitos: [RF-04, RF-05] }
+      ITEM_FATURA: { lugar: [3, 1], celular: [1, 3, 2], texto: Cada compra ou parcela da fatura e de quem ela é., requisitos: [RF-04, RF-02] }
     ligacoes:
-      - { de: cartao, para: fatura, texto: fecha todo mês }
-      - { de: fatura, para: item_fatura, texto: soma }
+      - { de: CARTAO, para: FATURA, texto: fecha todo mês }
+      - { de: FATURA, para: ITEM_FATURA, texto: soma }
 
   acertos:
     cor: "#b3286d"
     lugar: [5, 3]
     tabelas:
-      acerto: { lugar: [1, 1], celular: [1, 1, 2], texto: Quanto uma pessoa passa para a outra e se já passou., requisitos: [RF-02], guarda: [pessoa, fatura] }
+      ACERTO: { lugar: [1, 1], celular: [1, 1, 2], texto: Quanto uma pessoa passa para a outra e se já passou., requisitos: [RF-02] }
 
   importacao:
     cor: "#3f6212"
     lugar: [3, 2]
     tabelas:
-      importacao: { lugar: [1, 1], celular: [1, 1, 2], texto: "Cada arquivo trazido: planilha ou extrato.", requisitos: [RF-13], solto: [conta ou cartão] }
-      linha_importada: { lugar: [1, 2], celular: [1, 2, 2], texto: "Cada linha do arquivo, para conferir antes de salvar.", requisitos: [RF-13], guarda: [lancamento] }
+      IMPORTACAO: { lugar: [1, 1], celular: [1, 1, 2], texto: "Cada arquivo trazido: planilha ou extrato.", requisitos: [RF-13] }
+      LINHA_IMPORTADA: { lugar: [1, 2], celular: [1, 2, 2], texto: "Cada linha do arquivo, para conferir antes de salvar.", requisitos: [RF-13] }
     ligacoes:
-      - { de: importacao, para: linha_importada, texto: tem }
+      - { de: IMPORTACAO, para: LINHA_IMPORTADA, texto: tem }
 
   emprestimos:
     cor: "#b42318"
     lugar: [2, 2]
     tabelas:
-      emprestimo: { lugar: [1, 1], celular: [1, 1, 2], texto: "O valor, os juros e o prazo de cada empréstimo ou financiamento.", requisitos: [RF-06], guarda: [pessoa, projeto] }
-      parcela_emprestimo: { lugar: [2, 1], celular: [1, 2], texto: "Cada parcela, com quanto é juros e quanto abate a dívida.", requisitos: [RF-06], guarda: [lancamento] }
-      amortizacao: { lugar: [1, 2], celular: [2, 2], texto: "Cada adiantamento, valor extra ou quitação.", requisitos: [RF-06], guarda: [lancamento] }
+      EMPRESTIMO: { lugar: [2, 1], celular: [1, 1, 2], texto: "O valor, os juros e o prazo de cada empréstimo ou financiamento.", requisitos: [RF-06] }
+      PARCELA_EMPRESTIMO: { lugar: [1, 1], celular: [1, 2], texto: "Cada parcela, com quanto é juros e quanto abate a dívida.", requisitos: [RF-06] }
+      AMORTIZACAO: { lugar: [3, 1], celular: [2, 2], texto: "Cada adiantamento, valor extra ou quitação.", requisitos: [RF-06] }
     ligacoes:
-      - { de: emprestimo, para: parcela_emprestimo, texto: tem }
-      - { de: emprestimo, para: amortizacao, texto: diminui com }
+      - { de: EMPRESTIMO, para: PARCELA_EMPRESTIMO, texto: tem }
+      - { de: EMPRESTIMO, para: AMORTIZACAO, texto: diminui com }
 
   reservas:
     cor: "#0b7a58"
     lugar: [5, 4]
     tabelas:
-      objetivo: { lugar: [1, 1], celular: [1, 1, 2], texto: "O que se quer alcançar, com valor e prazo.", requisitos: [RF-10] }
-      reserva: { lugar: [2, 1], celular: [1, 2, 2], texto: O dinheiro guardado e quanto ele rende do CDI., requisitos: [RF-10] }
-      movimento_reserva: { lugar: [3, 1], celular: [1, 3], texto: "Cada valor guardado ou retirado, e por quem.", requisitos: [RF-10], guarda: [pessoa, conta] }
-      taxa_cdi: { lugar: [1, 2], celular: [2, 4], texto: "A taxa do CDI de cada período, usada na estimativa.", requisitos: [RF-10] }
-      rendimento: { lugar: [2, 2], celular: [2, 3], texto: "Quanto rendeu no mês: primeiro o estimado, depois o real.", requisitos: [RF-10] }
+      OBJETIVO: { lugar: [1, 1], celular: [1, 1, 2], texto: "O que se quer alcançar, com valor e prazo.", requisitos: [RF-10] }
+      RESERVA: { lugar: [2, 1], celular: [1, 2, 2], texto: O dinheiro guardado e quanto ele rende do CDI., requisitos: [RF-10] }
+      MOVIMENTO_RESERVA: { lugar: [3, 1], celular: [1, 3], texto: "Cada valor guardado ou retirado, e por quem.", requisitos: [RF-10] }
+      TAXA_CDI: { lugar: [1, 2], celular: [2, 4], texto: "A taxa do CDI de cada período, usada na estimativa.", requisitos: [RF-10] }
+      RENDIMENTO: { lugar: [2, 2], celular: [2, 3], texto: "Quanto rendeu no mês: primeiro o estimado, depois o real.", requisitos: [RF-10] }
     ligacoes:
-      - { de: objetivo, para: reserva, texto: junta em }
-      - { de: reserva, para: movimento_reserva, texto: soma }
-      - { de: reserva, para: rendimento, texto: rende }
-      - { de: taxa_cdi, para: rendimento, texto: estima }
+      - { de: OBJETIVO, para: RESERVA, texto: junta em }
+      - { de: RESERVA, para: MOVIMENTO_RESERVA, texto: soma }
+      - { de: RESERVA, para: RENDIMENTO, texto: rende }
+      - { de: TAXA_CDI, para: RENDIMENTO, texto: estima }
 
   categorias:
     cor: "#0e7490"
     lugar: [1, 2]
     alto: 2
     tabelas:
-      etiqueta: { lugar: [1, 1], celular: [1, 2], texto: Uma marcação livre para agrupar lançamentos., requisitos: [RF-07] }
-      projeto: { lugar: [2, 1], celular: [2, 2], texto: "Algo grande, como um apartamento, que junta vários gastos.", requisitos: [RF-07] }
-      categoria: { lugar: [3, 1], celular: [1, 1], texto: "O assunto da receita ou da despesa, com ícone e cor.", requisitos: [RF-07] }
+      ETIQUETA: { lugar: [1, 1], celular: [1, 2], texto: Uma marcação livre para agrupar lançamentos., requisitos: [RF-07] }
+      PROJETO: { lugar: [2, 1], celular: [2, 2], texto: "Algo grande, como um apartamento, que junta vários gastos.", requisitos: [RF-07] }
+      CATEGORIA: { lugar: [3, 1], celular: [1, 1], texto: "O assunto da receita ou da despesa, com ícone e cor.", requisitos: [RF-07] }
     ligacoes:
-      - { de: categoria, para: categoria, texto: tem subcategoria }
+      - { de: CATEGORIA, para: CATEGORIA, texto: tem subcategoria }
 
   planejamento:
     cor: "#4f46b8"
     lugar: [1, 4]
     tabelas:
-      planejamento: { lugar: [1, 1], celular: [1, 1, 2], texto: "O plano de um mês, de uma pessoa ou dos dois.", requisitos: [RF-08], guarda: [pessoa] }
-      limite_categoria: { lugar: [2, 1], celular: [1, 2, 2], texto: Quanto se pretende gastar em cada categoria., requisitos: [RF-08], guarda: [categoria] }
+      PLANEJAMENTO: { lugar: [1, 1], celular: [1, 1, 2], texto: "O plano de um mês, de uma pessoa ou dos dois.", requisitos: [RF-08] }
+      LIMITE_CATEGORIA: { lugar: [2, 1], celular: [1, 2, 2], texto: Quanto se pretende gastar em cada categoria., requisitos: [RF-08] }
     ligacoes:
-      - { de: planejamento, para: limite_categoria, texto: tem }
+      - { de: PLANEJAMENTO, para: LIMITE_CATEGORIA, texto: tem }
 
   painel:
     cor: "#1d6fa5"
     lugar: [5, 2]
     tabelas:
-      preferencia_painel: { lugar: [1, 1], celular: [1, 1, 2], texto: O que cada pessoa escolheu ver no painel., requisitos: [RF-11], guarda: [pessoa] }
+      PREFERENCIA_PAINEL: { lugar: [1, 1], celular: [1, 1, 2], texto: O que cada pessoa escolheu ver no painel., requisitos: [RF-11] }
 
   sincronizacao:
     cor: "#57534e"
@@ -142,9 +143,9 @@ modulos:
     lugar: [1, 5]
     largo: 5
     tabelas:
-      envio: { lugar: [1, 1], celular: [1, 1], texto: "O código único de cada pedido, para nada ser salvo duas vezes.", requisitos: [RNF-02], guarda: [dispositivo] }
-      evento: { lugar: [2, 1], celular: [2, 1], texto: Cada mudança que precisa chegar aos outros grupos e aparelhos., requisitos: [RNF-02], solto: [origem] }
-      historico: { lugar: [3, 1], celular: [1, 2, 2], texto: "Quem criou ou mudou cada lançamento, e quando.", requisitos: [RNF-14], guarda: [pessoa], solto: [item alterado] }
+      ENVIO: { lugar: [1, 1], celular: [1, 1], texto: "O código único de cada pedido, para nada ser salvo duas vezes.", requisitos: [RNF-02] }
+      EVENTO: { lugar: [2, 1], celular: [2, 1], texto: Cada mudança que precisa chegar aos outros grupos e aparelhos., requisitos: [RNF-02] }
+      HISTORICO: { lugar: [3, 1], celular: [1, 2, 2], texto: "Quem criou ou mudou cada lançamento, e quando.", requisitos: [RNF-14] }
 
 # As setas do mapa geral. A montagem confere se batem com os códigos guardados acima.
 ligacoes:
@@ -152,7 +153,7 @@ ligacoes:
   - { de: lancamentos, para: categorias, texto: é de uma }
   - { de: planejamento, para: categorias, texto: limita }
   - { de: emprestimos, para: lancamentos, texto: vira despesa }
-  - { de: importacao, para: lancamentos, texto: vira lançamento }
+  - { de: lancamentos, para: importacao, texto: veio do arquivo }
   - { de: lancamentos, para: cartoes, texto: passa no }
   - { de: lancamentos, para: contas, texto: muda o saldo }
   - { de: cartoes, para: contas, texto: paga pela conta }
@@ -161,16 +162,18 @@ ligacoes:
 
 # As abas com as tabelas. Cada coluna é uma pilha de módulos.
 abas:
-  - { id: banco-acesso, aba: Acesso e contas, resumo: Quem usa o sistema e onde o dinheiro está., colunas: [[acesso], [contas]] }
+  - { id: banco-acesso, aba: Acesso, resumo: Quem usa o sistema e como entra., colunas: [[acesso]] }
+  - { id: banco-contas, aba: Contas, resumo: Onde o dinheiro está e tudo o que mexe no saldo., colunas: [[contas]] }
   - { id: banco-lancamentos, aba: Lançamentos, resumo: "O que entra, o que sai e o que chega de planilhas e extratos.", colunas: [[lancamentos], [importacao]] }
   - { id: banco-cartoes, aba: Cartões, resumo: As faturas de cada cartão e o acerto entre as duas pessoas., colunas: [[cartoes], [acertos]] }
-  - { id: banco-reservas, aba: Empréstimos e reservas, resumo: O dinheiro que se deve e o dinheiro guardado., colunas: [[emprestimos], [reservas]] }
+  - { id: banco-emprestimos, aba: Empréstimos, resumo: "O dinheiro que se deve, as parcelas e os pagamentos adiantados.", colunas: [[emprestimos]] }
+  - { id: banco-reservas, aba: Reservas, resumo: "O dinheiro guardado, os objetivos e quanto rende.", colunas: [[reservas]] }
   - { id: banco-apoio, aba: Apoio, resumo: "O que organiza, planeja e mantém tudo igual nos aparelhos.", colunas: [[categorias, sincronizacao], [planejamento, painel]] }
 
 # A aba Lista
 lista:
   titulo: Todas as tabelas
-  resumo: O que cada tabela guarda e qual requisito ela atende.
+  resumo: "O que cada tabela guarda, qual requisito ela atende e os campos dela. Clique em uma tabela para abrir."
   fim:
     - nome: Por que uma não depende da outra
       busca: Desacoplamento, código, família
@@ -178,9 +181,9 @@ lista:
         - tabela:
             colunas: [Regra, Como funciona]
             linhas:
-              - [Cada grupo é dono das suas tabelas, "Só o módulo Contas mexe em `conta`. Os outros pedem para ele."]
-              - [Entre grupos vai só o código, "O `lancamento` guarda o código da categoria, sem ligação direta no banco. Quem confere se o código existe é o Java, com testes."]
-              - [Os dados são separados por família, "O código da família vai em todas as tabelas com dados dela. Uma família nunca vê a outra."]
+              - [Cada grupo é dono das suas tabelas, "Só o módulo Contas mexe em `CONTA`. Os outros pedem para ele."]
+              - [Entre grupos vai só o código, "O `LANCAMENTO` guarda `ID_CATEGORIA`, sem ligação direta no banco. Quem confere se o código existe é o Java, com testes."]
+              - [Os dados são separados por família, "`ID_FAMILIA` vai em todas as tabelas com dados dela. Uma família nunca vê a outra."]
               - [Nada em círculo, "Se um grupo usa o outro, o outro não usa ele de volta. O site confere isso sozinho."]
     - nome: SOLID nas tabelas
       busca: Os cinco princípios aplicados ao banco
@@ -189,8 +192,8 @@ lista:
         - tabela:
             colunas: [Letra, No Sinfron]
             linhas:
-              - ["S, um assunto só", "`lancamento` diz o que foi gasto. `divisao` diz de quem é cada parte."]
-              - ["O, crescer sem mexer no pronto", "`movimento_conta` guarda a origem. Uma origem nova entra sem mudar a tabela."]
+              - ["S, um assunto só", "`LANCAMENTO` diz o que foi gasto. `DIVISAO` diz de quem é cada parte."]
+              - ["O, crescer sem mexer no pronto", "`MOVIMENTO_CONTA` guarda `ID_ORIGEM` e `TIPO_ORIGEM`. Uma origem nova entra sem mudar a tabela."]
               - ["L, um tipo pode trocar com o outro", "Toda forma de amortizar funciona do mesmo jeito para quem chama."]
               - ["I, mostrar só o necessário", "Um módulo entrega aos outros um resumo, nunca a tabela inteira."]
               - ["D, depender do combinado", "Um módulo conhece a interface do outro, não o banco dele."]
@@ -200,9 +203,9 @@ lista:
         - tabela:
             colunas: [Padrão, Onde fica e para que serve]
             linhas:
-              - [Livro-razão, "`movimento_conta` e `movimento_reserva`. O saldo é a soma dos movimentos, então sempre bate."]
-              - [Aggregate, "`fatura` e `item_fatura` são salvas juntas, ou nada é salvo."]
+              - [Livro-razão, "`MOVIMENTO_CONTA` e `MOVIMENTO_RESERVA`. O saldo é a soma dos movimentos, então sempre bate."]
+              - [Aggregate, "`FATURA` e `ITEM_FATURA` são salvas juntas, ou nada é salvo."]
               - [Repository, "Cada módulo tem o seu, e ele só enxerga as tabelas do próprio módulo."]
-              - [Strategy, "`recorrencia` e `amortizacao`. Cada forma de repetir ou de pagar antes tem a sua classe."]
-              - [Transactional Outbox, "`evento`. A mudança e o aviso são salvos juntos, então nenhum aviso se perde."]
-              - [Chave de idempotência, "`envio`. O mesmo pedido enviado duas vezes vale uma só."]
+              - [Strategy, "`RECORRENCIA` e `AMORTIZACAO`. Cada forma de repetir ou de pagar antes tem a sua classe."]
+              - [Transactional Outbox, "`EVENTO`. A mudança e o aviso são salvos juntos, então nenhum aviso se perde."]
+              - [Chave de idempotência, "`ENVIO`. O mesmo pedido enviado duas vezes vale uma só."]

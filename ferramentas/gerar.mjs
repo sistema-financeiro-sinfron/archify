@@ -49,7 +49,6 @@ function conferirModulos(modulos, diagramas, req) {
   if (fora.length) throw new Error(`módulos que não estão em nenhum diagrama: ${fora.join(', ')}`);
   const anda = (m, trilha) => { if (trilha.includes(m)) throw new Error(`dependência em círculo: ${[...trilha, m].join(' > ')}`); for (const n of usa[m] || []) anda(n, [...trilha, m]); };
   Object.keys(modulos).forEach(m => anda(m, []));
-  return usa;
 }
 
 function conferir(id, d, req) {
@@ -121,6 +120,10 @@ function grade(id, d, op = { L, vao: 60, altura }) {
     else { const k = Math.min(a.r2, b.r2); vaoY[k] = Math.max(vaoY[k], h + 56 + borda); }
   }
   const alt = Array.from({ length: R }, (_, r) => Math.max(...todas.filter(p => p.r === r && p.r2 === r).map(p => p.h)));
+  for (const p of todas) if (p.r2 > p.r) { /* a última linha cresce se a peça alta não couber */
+    let tem = 0; for (let r = p.r; r <= p.r2; r++) tem += (alt[r] = Math.max(0, alt[r])) + (r < p.r2 ? vaoY[r] : 0);
+    if (op.altura !== altura) alt[p.r2] += Math.max(0, p.h - tem);
+  }
   const X = [4], Y = [74];
   for (let c = 1; c < C; c++) X[c] = X[c - 1] + L + vaoX[c - 1];
   for (let r = 1; r < R; r++) Y[r] = Y[r - 1] + alt[r - 1] + vaoY[r - 1];
@@ -181,11 +184,11 @@ for (const f of readdirSync('conteudo/diagramas').sort()) {
   d.emPe = await automatico(d, 'DOWN');
   diagramas[id] = d;
 }
-const usa = conferirModulos(modulos, diagramas, requisitos);
+conferirModulos(modulos, diagramas, requisitos);
 const paginas = Object.fromEntries(readdirSync('conteudo/paginas').map(f => [f.replace('.yaml', ''), yaml('paginas/' + f)]));
 for (const [n, p] of Object.entries(paginas)) for (const q of p.partes) for (const { tabela } of q.blocos) for (const l of tabela?.linhas || []) if (l.length !== tabela.colunas.length) throw new Error(`conteudo/paginas/${n}.yaml: a linha "${l[0]}" tem ${l.length} colunas, e a tabela tem ${tabela.colunas.length}. Textos com vírgula precisam de aspas`);
 const semMeta = Object.keys(requisitos).filter(r => r.startsWith('RNF-') && !JSON.stringify(paginas.qualidade).includes(r));
-const banco = montaBanco(yaml('banco.yaml'), { modulos, requisitos, usa, grade, linhas });
+const banco = montaBanco(yaml('banco.yaml'), yaml('campos.yaml'), { modulos, requisitos, grade, linhas });
 Object.assign(diagramas, banco.diagramas); paginas['banco-lista'] = banco.lista;
 for (const [k, d] of Object.entries(diagramas).sort((a, b) => (a[1].ordem || 0) - (b[1].ordem || 0))) { delete diagramas[k]; diagramas[k] = d; }
 if (semMeta.length) throw new Error(`conteudo/paginas/qualidade.yaml: requisitos sem resposta: ${semMeta.join(', ')}`);
