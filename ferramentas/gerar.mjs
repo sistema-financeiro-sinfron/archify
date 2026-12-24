@@ -176,6 +176,9 @@ for (const f of readdirSync('conteudo/diagramas').sort()) {
 for (const [k, d] of Object.entries(diagramas).sort((a, b) => (a[1].ordem || 0) - (b[1].ordem || 0))) { delete diagramas[k]; diagramas[k] = d; }
 conferirModulos(modulos, diagramas, requisitos);
 const paginas = Object.fromEntries(readdirSync('conteudo/paginas').map(f => [f.replace('.yaml', ''), yaml('paginas/' + f)]));
+for (const [n, p] of Object.entries(paginas)) for (const q of p.partes) for (const { tabela } of q.blocos) for (const l of tabela?.linhas || []) if (l.length !== tabela.colunas.length) throw new Error(`conteudo/paginas/${n}.yaml: a linha "${l[0]}" tem ${l.length} colunas, e a tabela tem ${tabela.colunas.length}. Textos com vírgula precisam de aspas`);
+const semMeta = Object.keys(requisitos).filter(r => r.startsWith('RNF-') && !JSON.stringify(paginas.qualidade).includes(r));
+if (semMeta.length) throw new Error(`conteudo/paginas/qualidade.yaml: requisitos sem resposta: ${semMeta.join(', ')}`);
 const fonte = ler('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2').toString('base64');
 const simbolo = 'data:image/svg+xml;base64,' + ler('src/simbolo.svg').toString('base64');
 const html = ler('src/pagina.html', 'utf8')

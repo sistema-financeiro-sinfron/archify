@@ -53,9 +53,8 @@ areas:
     grupo: Apoio
     icone: meta
     nome: Metas de qualidade
-    situacao: depois
+    situacao: pronto
     texto: Como cada meta vai ser cumprida.
-    mostra: [As 15 metas dos requisitos, O que a arquitetura faz para cumprir cada uma]
   - id: riscos
     grupo: Apoio
     icone: alerta

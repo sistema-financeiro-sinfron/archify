@@ -1,0 +1,71 @@
+titulo: Metas de qualidade
+resumo: O que vamos fazer para cumprir os 15 requisitos não funcionais e como provar que deu certo.
+
+partes:
+  - nome: Sempre no ar e atualizado
+    busca: Disponibilidade, sincronização e internet
+    blocos:
+      - tabela:
+          colunas: [Requisito, Meta, Como cumprir, Como provar]
+          linhas:
+            - [RNF-01 Disponibilidade, "No ar em 99,5% do mês", "O sistema religa sozinho se cair. As automações ficam separadas, então uma falha nelas não para o resto.", Um serviço de fora acessa o sistema a cada minuto e soma o tempo parado]
+            - [RNF-02 Sincronização, Aparece no outro aparelho em até 5 segundos, O servidor avisa os aparelhos assim que salva, Um teste salva em um aparelho e mede o tempo no outro]
+            - [RNF-02 Sincronização, Um não apaga o que o outro fez, "Cada lançamento guarda um número de versão. Se ele mudou antes, o sistema pergunta.", Um teste altera o mesmo lançamento em dois aparelhos]
+            - [RNF-02 Sincronização, Nada duplicado, "Cada envio leva um código único. Se chegar repetido, o servidor ignora.", Um teste manda o mesmo envio duas vezes]
+            - [RNF-03 Internet, Nada se perde sem conexão, A tela mostra que está sem internet e mantém o que foi digitado, Um teste corta a internet no meio do lançamento]
+
+  - nome: Rápido e com a conta certa
+    busca: Desempenho, precisão e crescimento
+    blocos:
+      - tabela:
+          colunas: [Requisito, Meta, Como cumprir, Como provar]
+          linhas:
+            - [RNF-04 Desempenho, "Tela em 2 segundos, salvar em 1 e gráficos em 3", Buscar só o período que está na tela e somar no banco, Medir os tempos em uma conexão 4G simulada]
+            - [RNF-05 Precisão, Centavos exatos, "`DECIMAL` no banco e o tipo `Dinheiro` no Java", Testes de cada regra de dinheiro]
+            - [RNF-05 Precisão, Salva tudo ou nada, O lançamento e o saldo são salvos na mesma operação, Um teste provoca um erro no meio e confere que nada mudou]
+            - [RNF-12 Crescimento, Mesma velocidade com 10 anos de lançamentos, Índices por família e por data, Repetir as medições com 10 anos de dados fictícios]
+
+  - nome: Seguro e protegido
+    busca: Segurança, privacidade e cópia de segurança
+    blocos:
+      - tabela:
+          colunas: [Requisito, Meta, Como cumprir, Como provar]
+          linhas:
+            - [RNF-06 Segurança, Ninguém lê as senhas, "Só o resultado do cálculo `Argon2id` é guardado, nunca a senha", Um teste confere o que foi gravado no banco]
+            - [RNF-06 Segurança, Bloqueio após 5 erros, O servidor conta os erros e trava o login por um tempo, Um teste erra a senha 5 vezes]
+            - [RNF-06 Segurança, Uma família não vê a outra, Toda busca filtra pela família de quem fez login, Um teste tenta abrir os dados de outra família]
+            - [RNF-07 Privacidade, Apagar ou baixar tudo o que é seu, "Um botão para baixar e outro para apagar a conta. As cópias antigas somem em até 30 dias.", Um teste apaga uma conta e procura sobras no banco]
+            - [RNF-08 Cópia de segurança, Uma por dia e volta em até 4 horas, "O Python copia o banco de madrugada, com criptografia, e guarda fora do servidor", Recuperar uma cópia de teste todo mês e marcar o tempo]
+
+  - nome: Bom de usar
+    busca: Facilidade, compatibilidade e acessibilidade
+    blocos:
+      - tabela:
+          colunas: [Requisito, Meta, Como cumprir, Como provar]
+          linhas:
+            - [RNF-09 Facilidade, Despesa simples em até 15 segundos, "Valor primeiro. Pessoa, data e conta já vêm preenchidas.", Marcar o tempo de uma pessoa usando o protótipo]
+            - [RNF-10 Compatibilidade, Celular e computador, "Telas pensadas primeiro para o celular, em um PWA", "Testes no Chrome, Edge, Safari e Firefox"]
+            - [RNF-11 Acessibilidade, WCAG 2.2 nível AA, "Bom contraste, letra que aumenta e sinal junto da cor", Um teste automático em cada tela e outro com leitor de tela]
+
+  - nome: Fácil de manter
+    busca: Manutenção, monitoramento e tecnologias
+    blocos:
+      - tabela:
+          colunas: [Requisito, Meta, Como cumprir, Como provar]
+          linhas:
+            - [RNF-13 Manutenção, 80% do código testado e todas as regras de dinheiro, "13 módulos separados, testes automáticos e revisão em todo pull request", O GitHub barra a mudança que não atingir a meta]
+            - [RNF-14 Histórico, Quem mudou cada lançamento e quando, Cada mudança grava uma linha no histórico, Um teste altera um lançamento e lê o histórico]
+            - [RNF-14 Monitoramento, Perceber o erro antes de atrapalhar, "O servidor registra os erros, sem senhas nem valores, e alerta o administrador", Provocar um erro de teste e conferir o alerta]
+            - [RNF-15 Tecnologias, "Angular, Java, Python e MySQL", Cada uma na sua pasta do projeto, A montagem no GitHub usa as versões combinadas]
+
+  - nome: O que isso pede do banco
+    busca: Campos e tabelas que vêm das metas
+    blocos:
+      - texto: Estas metas já mostram o que a modelagem do banco precisa ter.
+      - lista:
+          - A família em todas as tabelas com dados dela.
+          - Um número de versão em cada lançamento.
+          - O código único de cada envio.
+          - A contagem de erros de senha e o horário do bloqueio.
+          - Uma tabela de histórico, com quem mudou, o que mudou e quando.
+          - Índices por família e por data.

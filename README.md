@@ -23,6 +23,7 @@ Cada mudança na `main` monta o site e coloca a versão nova no ar.
 | Criar um diagrama | Criar `conteudo/diagramas/nome.yaml` e marcar a área como `pronto` em `conteudo/site.yaml` |
 | Mudar ou criar um módulo do servidor | Editar `conteudo/modulos.yaml` e colocar o módulo em um dos diagramas `modulos*.yaml` |
 | Mudar o jeito de programar | Editar `conteudo/paginas/codigo.yaml` |
+| Mudar como uma meta é cumprida | Editar `conteudo/paginas/qualidade.yaml` |
 | Trocar uma tecnologia | Editar `conteudo/tecnologias.yaml` |
 | Mudar cores, letras e cantos | Editar `src/tokens.css` |
 
@@ -34,6 +35,7 @@ A montagem para e mostra o erro quando:
 
 - uma ligação cita uma peça que não existe;
 - um requisito funcional não está em nenhum módulo;
+- um requisito não funcional não está nas metas de qualidade;
 - um módulo não aparece em nenhum desenho;
 - dois módulos dependem um do outro em círculo.
 
