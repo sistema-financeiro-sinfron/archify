@@ -228,7 +228,7 @@ input::-webkit-search-cancel-button{display:none}
   .prosa table,.prosa tbody,.prosa tr,.prosa td{display:block}.prosa thead{display:none}
   .prosa tr{padding:16px 18px;border-top:1px solid var(--fio)}.prosa tr:first-child{border-top:0}
   .prosa td{padding:0;border:0}.prosa td+td{margin-top:4px}.prosa td:last-child{margin-top:8px}.prosa td b{font-size:17px}
-  .arvore{padding:16px}.arvore p{grid-template-columns:20px minmax(0,1fr);padding:4px 0 4px calc(var(--n)*12px)}.arvore code{font-size:14px;overflow-wrap:anywhere}.arvore span{grid-column:2}
+  .arvore{padding:16px}.arvore p{grid-template-columns:20px minmax(0,1fr);padding:4px 0 4px calc(var(--n)*12px)}.arvore code{font-size:13px;overflow-wrap:anywhere}.arvore span{grid-column:2}
   .codigo pre{font-size:14px;padding:16px}.exemplo pre{white-space:pre-wrap}
   .lista small:not(.pronto){display:none}
 }
