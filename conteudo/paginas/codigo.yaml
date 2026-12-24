@@ -1,11 +1,24 @@
 titulo: Jeito de programar
-resumo: Como as pastas do servidor são organizadas e como cada função nasce, da regra ao código.
+resumo: Como as pastas do projeto são organizadas e como cada função nasce, da regra ao código.
 
 partes:
+  - nome: As pastas do projeto
+    busca: api-sinfron, web e automacoes
+    blocos:
+      - texto: Tudo fica em um repositório só, o `sinfron`, com uma pasta para cada parte. Uma função que mexe na API e na tela vai no mesmo pull request.
+      - arvore: |
+          sinfron/
+            api-sinfron/ O back-end em Java, com os 13 módulos e as tabelas do banco
+            web/ O front-end em Angular, para celular e computador
+            automacoes/ Python, que lê extratos e faz a cópia de segurança
+            .github/ Os testes que rodam em cada pull request
+            docker-compose.yml Liga todas as partes no computador
+            README.md Como instalar e rodar
+
   - nome: As pastas do servidor
     busca: Uma pasta para cada módulo
     blocos:
-      - texto: Cada módulo do nível 3 é uma pasta. Quem abre o projeto encontra os assuntos do sistema, e não uma pilha de telas e tabelas misturadas.
+      - texto: Estas pastas ficam dentro de `api-sinfron`. Cada módulo do nível 3 é uma delas. Quem abre o projeto encontra os assuntos do sistema, e não uma pilha de telas e tabelas misturadas.
       - arvore: |
           br.com.sinfron/
             SinfronApplication.java Liga o sistema
